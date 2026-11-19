@@ -63,6 +63,8 @@
    @media (max-width: 480px) rule in compose/admin/app/static/umbrella.css. */
 @media (max-width: 480px) {
   .plaque { padding: 12vh var(--plaque-s-4) 56px; }
+  .plaque-clock { left: var(--plaque-s-4); }
+  .plaque-chrome { right: var(--plaque-s-4); }
 }
 
 .plaque-copy {
@@ -78,8 +80,13 @@
   letter-spacing: 0.04em; text-transform: uppercase; color: var(--plaque-ink-3);
 }
 .plaque-colophon__sep { color: var(--plaque-ink-3); }
-.plaque-colophon a { color: var(--plaque-ink-2); text-decoration: none; transition: opacity var(--plaque-t-fast); }
+.plaque-colophon a {
+  position: relative;
+  color: var(--plaque-ink-2); text-decoration: none; transition: opacity var(--plaque-t-fast);
+}
+.plaque-colophon a::before { content: ""; position: absolute; inset: -10px -4px; }
 .plaque-colophon a:hover, .plaque-colophon a:focus-visible { opacity: 0.6; }
+.plaque-colophon a:focus-visible { outline: 1px solid var(--plaque-ink); outline-offset: 3px; }
 
 /* grain — SVG turbulence pinned above everything, non-interactive */
 .plaque-grain {
@@ -172,6 +179,7 @@
    Scroll hint — the ↓ under the colophon
    ============================================================ */
 .plaque-hint {
+  position: relative;
   margin-top: var(--plaque-s-5);
   color: var(--plaque-ink-3);
   text-decoration: none;
@@ -179,6 +187,8 @@
   animation: plaque-hint-drift 2.4s ease-in-out infinite;
   transition: opacity 400ms ease;
 }
+.plaque-hint::before { content: ""; position: absolute; inset: -12px -14px; }
+.plaque-hint:focus-visible { outline: 1px solid var(--plaque-ink); outline-offset: 4px; }
 .plaque-hint[data-hidden="true"] { opacity: 0; pointer-events: none; }
 @keyframes plaque-hint-drift {
   0%, 100% { transform: translateY(0); }
@@ -269,16 +279,26 @@
   margin: 0; font-family: var(--plaque-font-body); font-size: 14px;
   color: var(--plaque-ink-2);
 }
+.umbrella-dl a {
+  color: var(--plaque-ink-2); text-decoration: none;
+  border-bottom: 1px solid var(--plaque-ink-3);
+  transition: opacity var(--plaque-t-fast);
+}
+.umbrella-dl a:hover, .umbrella-dl a:focus-visible { opacity: 0.6; }
+.umbrella-dl a:focus-visible { outline: 1px solid var(--plaque-ink); outline-offset: 3px; }
 .umbrella-more {
   margin: 0; font-family: var(--plaque-font-body); font-size: 13px;
   letter-spacing: 0.04em;
 }
 .umbrella-more a {
+  position: relative;
   color: var(--plaque-ink-2); text-decoration: none;
   border-bottom: 1px solid var(--plaque-ink-3);
   transition: opacity var(--plaque-t-fast);
 }
+.umbrella-more a::before { content: ""; position: absolute; inset: -10px 0; }
 .umbrella-more a:hover, .umbrella-more a:focus-visible { opacity: 0.6; }
+.umbrella-more a:focus-visible { outline: 1px solid var(--plaque-ink); outline-offset: 3px; }
 
 /* -- Index -- */
 .umbrella-index__list {
@@ -294,6 +314,7 @@
   transition: opacity var(--plaque-t-fast);
 }
 .umbrella-index__list a:hover, .umbrella-index__list a:focus-visible { opacity: 0.6; }
+.umbrella-index__list a:focus-visible { outline: 1px solid var(--plaque-ink); outline-offset: 3px; }
 .umbrella-index__num {
   font-family: var(--plaque-font-body); font-size: 11px;
   letter-spacing: 0.16em; color: var(--plaque-ink-3);
@@ -305,6 +326,14 @@
 .umbrella-index__desc {
   font-family: var(--plaque-font-body); font-size: 15px;
   color: var(--plaque-ink-3);
+}
+@media (max-width: 600px) {
+  .umbrella-dl__row { grid-template-columns: 96px 1fr; }
+  .umbrella-index__list a {
+    grid-template-columns: 32px 1fr;
+    gap: 4px var(--plaque-s-3);
+  }
+  .umbrella-index__desc { grid-column: 2; }
 }
 
 /* -- Contact -- */
@@ -321,12 +350,15 @@
   letter-spacing: 0.16em; color: var(--plaque-ink-3);
 }
 .umbrella-contact__list a {
+  position: relative;
   font-family: var(--plaque-font-body); font-size: 16px; letter-spacing: 0.04em;
   color: var(--plaque-ink-2); text-decoration: none;
   border-bottom: 1px solid var(--plaque-ink-3);
   transition: opacity var(--plaque-t-fast);
 }
+.umbrella-contact__list a::before { content: ""; position: absolute; inset: -10px -4px; }
 .umbrella-contact__list a:hover, .umbrella-contact__list a:focus-visible { opacity: 0.6; }
+.umbrella-contact__list a:focus-visible { outline: 1px solid var(--plaque-ink); outline-offset: 3px; }
 .umbrella-colophon {
   margin: var(--plaque-s-8) 0 0;
   border-top: 1px solid var(--plaque-paper-2); padding-top: var(--plaque-s-5);
