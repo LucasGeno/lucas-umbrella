@@ -12,8 +12,12 @@ assert.deepEqual(heroLinks.map((link) => link[2]), ["/tech", "/farmcore", "/news
 
 const index = html.match(/<ol class="umbrella-index__list">([\s\S]*?)<\/ol>/)[1];
 const indexLinks = [...index.matchAll(/<a href="([^"]+)">[\s\S]*?class="umbrella-index__name">([^<]+)<\/span>/g)];
-assert.equal(indexLinks[1][1], "https://farmcore.lucasreed.me/");
-assert.equal(indexLinks[1][2], "/farmcore");
+assert.deepEqual(indexLinks.slice(0, 4).map(([, href, label]) => [label, href]), [
+  ["/tech", "/tech/"],
+  ["/farmcore", "https://farmcore.farm/"],
+  ["/news", "/news/"],
+  ["/hereloop", "https://hereloop.lucasreed.me/"],
+]);
 for (const [, href, label] of heroLinks) {
   assert.ok(indexLinks.some((link) => link[1] === href && link[2] === label), `${label} matches its full index entry`);
 }
@@ -21,6 +25,9 @@ assert.match(
   html,
   /class="umbrella-index__name">\/chromacut<\/span>/,
 );
+const about = html.match(/<section[^>]*id="about"[^>]*>([\s\S]*?)<\/section>/)[1];
+assert.match(about, /href="\/tech\/projects\/lucien-importer"/);
+assert.match(about, /href="\/tech\/projects\/farmcore"/);
 
 assertChipSlot(html, "index.html");
 assert.ok(!html.includes("identity-chip-wrap--floating"), "index.html has no floating chip");
