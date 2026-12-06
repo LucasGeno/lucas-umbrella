@@ -38,13 +38,12 @@ Caddy serves `/srv/umbrella/` at exact-match `/` plus `/css/*`, `/js/*`,
 `/fonts/*`, `/favicon.svg`, `/portrait.png` (the `@umbrella_owned` matcher).
 Cutover landed 2026-07-21.
 
-**Pushing to `main` does not deploy.** `.github/workflows/deploy.yml` is
-supposed to rsync over Tailscale to `deploy@platform:/opt/platform/umbrella/`,
-but its `TS_OAUTH_*` and `DEPLOY_KEY` secrets were never provisioned (also
-recorded in `lucas-platform/AGENTS.md`). Verified 2026-09-18: two pushes that
-day left the droplet untouched — every file there still has its Jul 30 mtime,
-so the live site is whatever the last manual rsync put there. Deploy by hand
-from `ssh platform`, or provision the secrets; never assume a push went live.
+**Pushing to `main` does not deploy.** `.github/workflows/deploy.yml` rsyncs over
+Tailscale to the lucas-platform host (Contabo since 2026-12-06, pinned by
+`PLATFORM_DEPLOY_TARGET`), but its `TS_OAUTH_*` and `DEPLOY_KEY` secrets were never
+provisioned, so the job skips. The live site is whatever was last copied to
+`/opt/platform/umbrella/`, owned by `deploy`: deploy by hand as root there, or
+provision the secrets. Never assume a push went live.
 
 ## Gotchas
 
