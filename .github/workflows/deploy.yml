@@ -15,20 +15,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Until the deploy key is provisioned, a push skips the deploy instead of
+      # failing. The key is exposed only to this check and the rsync step.
+      - name: Deploy key provisioned?
+        id: key
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: echo "present=$([ -n "$SSH_KEY" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
       - uses: tailscale/github-action@v3
+        if: steps.key.outputs.present == 'true'
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret:    ${{ secrets.TS_OAUTH_SECRET }}
           tags:            tag:ci
 
-      - name: rsync repo to droplet
+      - name: rsync repo to platform
         # Target is "/" because the deploy key's authorized_keys forced-command is
         # rrsync-jailed to /opt/platform/umbrella/ — paths are relative to that root.
+        # DEPLOY_TARGET pins the host and its key: "<tailnet IPv4> ssh-ed25519 <key>".
+        if: steps.key.outputs.present == 'true'
         env:
           SSH_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_TARGET: ${{ vars.PLATFORM_DEPLOY_TARGET || '100.126.64.45 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOBvA0wEmSaHiWLsaTqaLxQuhkrfHnn9EVhx6NTDaW0W' }}
         run: |
           install -m 700 -d ~/.ssh
           install -m 600 /dev/stdin ~/.ssh/id_ed25519 <<<"$SSH_KEY"
+          read -r host algorithm host_key extra <<<"$DEPLOY_TARGET"
+          [[ -z "$extra" && "$algorithm" == ssh-ed25519 && -n "$host_key" && "$host" =~ ^[0-9.]+$ && "$DEPLOY_TARGET" != *$'\n'* ]]
+          printf '%s\n' "$DEPLOY_TARGET" > ~/.ssh/platform_known_hosts
           rsync -av --delete --chmod=D755,F644 \
             --exclude=.git \
             --exclude=.github \
@@ -36,8 +51,8 @@ jobs:
             --exclude=CLAUDE.md \
             --exclude=test_*.mjs \
             --exclude=.gitignore \
-            -e "ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_ed25519" \
-            ./ deploy@platform:/
+            -e "ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/platform_known_hosts -i ~/.ssh/id_ed25519" \
+            ./ "deploy@$host:/"
 
       - name: smoke-test umbrella endpoint
         # Curls a static asset unique to the new static umbrella (css/tokens.css).
@@ -45,6 +60,7 @@ jobs:
         # Post-cutover (Task 11): 200 (Caddy serves /css/tokens.css from /srv/umbrella/).
         # Best-effort — continue-on-error keeps the deploy from failing on the
         # transition window. The real signal is whether rsync succeeded above.
+        if: steps.key.outputs.present == 'true'
         continue-on-error: true
         run: |
           set +e

@@ -4,7 +4,7 @@ Static umbrella landing at `https://lucasreed.me/` — the Plaque hero, with
 About / Index / Contact museum-label sections scrolling below.
 
 The platform's Caddy reverse proxy serves `/srv/umbrella/` at exact-match `/`,
-from `/opt/platform/umbrella/` on the `lucas-platform` droplet.
+from `/opt/platform/umbrella/` on the `lucas-platform` host (Contabo).
 
 **Pushing to `main` does not deploy.** A GitHub Actions workflow exists
 (`.github/workflows/deploy.yml`) and is meant to rsync the repo there on push,
