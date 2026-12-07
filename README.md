@@ -6,14 +6,12 @@ About / Index / Contact museum-label sections scrolling below.
 The platform's Caddy reverse proxy serves `/srv/umbrella/` at exact-match `/`,
 from `/opt/platform/umbrella/` on the `lucas-platform` host (Contabo).
 
-**Pushing to `main` does not deploy.** A GitHub Actions workflow exists
-(`.github/workflows/deploy.yml`) and is meant to rsync the repo there on push,
-but its `TS_OAUTH_CLIENT_ID` / `TS_OAUTH_SECRET` / `DEPLOY_KEY` secrets were
-never provisioned. The live site is there by manual rsync (cutover 2026-07-21,
-last content push 2026-07-30) and has not moved since — verified 2026-09-18:
-every file under `/opt/platform/umbrella/` still carries its Jul 30 mtime. Either
-provision the secrets or rsync by hand from `ssh platform`; don't assume a push
-went live.
+Dispatch the `deploy` workflow on `main`. Leave `apply` unchecked to verify
+the pinned Contabo SSH host and preview rsync changes through the restricted
+deploy key. The workflow needs `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` and
+`DEPLOY_KEY`, with the SSH key restricted to `/opt/platform/umbrella/` on
+Contabo. After reviewing the dry run for the commit being released, dispatch
+with `apply` checked to publish. Confirm the run's source SHA before applying.
 
 ## Local development
 
