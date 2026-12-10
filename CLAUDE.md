@@ -32,6 +32,11 @@ Tests are plain `node:assert` scripts, no runner:
 node test_index_links.mjs && node test_error_pages.mjs && node js/test_should_reveal.mjs
 ```
 
+Visual changes carry proof (`ui-craft` N12): screenshot the served page at
+phone and desktop width in light and dark, plus a short GIF when you touch
+motion (cursor gravity, entrance stagger). Look at each capture yourself,
+then attach it with `gh pr create --attach <file>`. Captures stay out of git.
+
 ## Deploy
 
 Caddy serves `/srv/umbrella/` at exact-match `/` plus `/css/*`, `/js/*`,
