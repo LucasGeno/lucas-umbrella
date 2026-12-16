@@ -23,7 +23,8 @@ python3 -m http.server 8080
 ```
 
 Edit any file under `css/`, `js/`, or `index.html` and refresh. The variable
-fonts under `fonts/` are loaded directly via `@font-face`.
+fonts under `fonts/` are Latin WOFF2 subsets loaded via `@font-face`; a new
+width, weight or alphabet needs a rebuild with `build-fonts.sh`.
 
 ## Architecture
 

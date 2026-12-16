@@ -15,7 +15,7 @@ step, no package.json, no dependencies.**
 | `css/room1.css` | all page styling |
 | `js/app.js` | theme toggle, cursor gravity, entrance stagger, clock, touch response |
 | `js/stipple-portrait.js` | canvas stipple render of `portrait.png` |
-| `fonts/` | RobotoFlex + InterTight variable fonts, loaded via `@font-face` and preloaded |
+| `fonts/` | RobotoFlex + InterTight variable fonts (Latin WOFF2 subsets, `build-fonts.sh`), loaded via `@font-face` and preloaded |
 
 ## Local preview
 

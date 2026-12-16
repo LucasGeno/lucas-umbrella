@@ -34,8 +34,8 @@ for (const c of cases) {
   assert.match(html, /href="\/css\/tokens\.css"/, `${c.file} loads /css/tokens.css`);
   assert.match(html, /href="\/css\/room1\.css"/, `${c.file} loads /css/room1.css`);
   assert.match(html, /src="\/js\/app\.js"/, `${c.file} loads /js/app.js`);
-  assert.match(html, /href="\/fonts\/RobotoFlex\.ttf"/, `${c.file} preloads /fonts/RobotoFlex.ttf`);
-  assert.match(html, /href="\/fonts\/InterTight\.ttf"/, `${c.file} preloads /fonts/InterTight.ttf`);
+  assert.match(html, /href="\/fonts\/RobotoFlex\.woff2"/, `${c.file} preloads /fonts/RobotoFlex.woff2`);
+  assert.match(html, /href="\/fonts\/InterTight\.woff2"/, `${c.file} preloads /fonts/InterTight.woff2`);
   const relative = [...html.matchAll(/\b(?:href|src)="(?![a-z][a-z0-9+.-]*:|\/|#)([^"]*)"/gi)].map(m => m[1]);
   assert.deepEqual(relative, [], `${c.file} has no relative href/src`);
 
