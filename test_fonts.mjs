@@ -12,6 +12,6 @@ for (const page of ["index.html", "403.html", "404.html", "500.html"]) {
   assert.deepEqual(preloads, loaded, `${page} preloads the fonts tokens.css loads`);
 }
 const bytes = loaded.reduce((sum, file) => sum + statSync(new URL(file, import.meta.url)).size, 0);
-assert.ok(bytes < 150_000, `fonts are ${bytes} bytes, over the 150 kB budget`);
+assert.ok(bytes < 180_000, `fonts are ${bytes} bytes, over the 180 kB budget`);
 
 console.log("ok — fonts");

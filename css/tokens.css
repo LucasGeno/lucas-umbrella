@@ -4,12 +4,13 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; overflow-x: clip; }
 
-/* Latin subsets; rebuild them with build-fonts.sh. Roboto Flex is
-   cut to the wordmark's one width and optical size, weight 100-800. */
+/* Latin subsets, rebuilt with build-fonts.sh. Roboto Flex keeps only the axes
+   the wordmark and the shared identity popover use. */
 @font-face {
   font-family: "Roboto Flex";
   src: url("../fonts/RobotoFlex.woff2") format("woff2");
   font-weight: 100 800;
+  font-stretch: 115% 125%;
   font-style: normal;
   font-display: swap;
 }
