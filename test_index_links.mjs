@@ -25,6 +25,10 @@ assert.match(
   html,
   /class="umbrella-index__name">\/chromacut<\/span>/,
 );
+assert.match(
+  html,
+  /<a href="\/vierlinger\/">[\s\S]*?class="umbrella-index__name">\/vierlinger<\/span>/,
+);
 const about = html.match(/<section[^>]*id="about"[^>]*>([\s\S]*?)<\/section>/)[1];
 assert.match(about, /href="\/tech\/projects\/lucien-importer"/);
 assert.match(about, /href="\/tech\/projects\/farmcore"/);
