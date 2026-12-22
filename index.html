@@ -51,9 +51,9 @@
 <link rel="preload" href="fonts/RobotoFlex.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="fonts/InterTight.woff2" as="font" type="font/woff2" crossorigin />
 
-<!-- Theme boot: read the visitor's last choice before CSS applies so a
-     returning dark-mode visitor doesn't see a light flash. Default (no
-     stored value) stays light per the html[data-theme] attribute above. -->
+<!-- Theme boot: apply the visitor's last choice, or else the device's setting,
+     before CSS does, so a dark visitor never sees a light flash. Without
+     scripts the page is light, per the html[data-theme] attribute above. -->
 <script>
   (function () {
     try {
@@ -67,10 +67,11 @@
       }
       s.removeItem("umbrella-theme");
     } catch (e) {}
-    // Apply a resolved theme even if migration or cleanup failed.
-    if (t === "dark" || t === "light") {
-      document.documentElement.setAttribute("data-theme", t);
+    // No saved choice, or no storage: follow the device.
+    if (t !== "dark" && t !== "light") {
+      t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     }
+    document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
 

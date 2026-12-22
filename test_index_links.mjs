@@ -32,7 +32,7 @@ assert.deepEqual(projects.map((m) => [m[2].match(/<b>([^<]+)<\/b>/)[1], m[1]]), 
   ["The Ledger", "/news/"],
   ["hereloop", "https://hereloop.lucasreed.me/"],
 ]);
-// js/dots.js prints a picture for every project it is asked for.
+// js/dots.js draws a picture for every project it is asked for.
 const asked = [...work.matchAll(/data-picture="([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(asked, Object.keys(pictures), "every project has its picture");
 assert.ok(hrefs(work).includes("/tech/projects"), "the list ends at the full portfolio");

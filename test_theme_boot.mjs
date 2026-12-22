@@ -16,6 +16,12 @@ const cases = [
   { name: "shared read fails", shared: "dark", fail: "theme", expected: "light" },
   { name: "legacy read fails", legacy: "dark", fail: "umbrella-theme", expected: "light" },
   { name: "storage access fails", fail: "access", expected: "light" },
+  // Without a saved choice the device decides; with one it does not.
+  { name: "dark device, empty storage", device: "dark", expected: "dark" },
+  { name: "dark device, invalid values", device: "dark", shared: "invalid", expected: "dark" },
+  { name: "dark device, storage access fails", device: "dark", fail: "access", expected: "dark" },
+  { name: "dark device, chosen light", device: "dark", shared: "light", expected: "light" },
+  { name: "dark device, legacy light", device: "dark", legacy: "light", expected: "light" },
 ];
 
 const failures = [];
@@ -39,6 +45,7 @@ for (const file of ["index.html", "403.html", "404.html", "500.html"]) {
     };
     const context = {
       document: { documentElement: { setAttribute: (key, value) => { attributes[key] = value; } } },
+      matchMedia: (query) => ({ matches: query === `(prefers-color-scheme: ${c.device ?? "light"})` }),
       get localStorage() {
         check("access");
         return {

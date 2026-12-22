@@ -27,10 +27,11 @@
       }
       s.removeItem("umbrella-theme");
     } catch (e) {}
-    // Apply a resolved theme even if migration or cleanup failed.
-    if (t === "dark" || t === "light") {
-      document.documentElement.setAttribute("data-theme", t);
+    // No saved choice, or no storage: follow the device.
+    if (t !== "dark" && t !== "light") {
+      t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     }
+    document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
 

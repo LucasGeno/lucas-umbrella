@@ -161,9 +161,19 @@ body {
 .home-work__all { margin-top: clamp(22px, 2.4cqi, 38px); font-weight: 500; }
 .home-work__all a { display: inline-block; padding: 10px 0; }
 
-/* The portrait stays beside the list while it scrolls, because pointing at a
-   project reprints its dots (js/dots.js). At rest it is the static drawing.
-   .home-portrait fills the grid area, so the portrait stops where the list does. */
+/* A picture in dots at the end of each row (js/dots.js). The row is laid out
+   before the script draws, and only when there are scripts to draw it. */
+.home-stamp { display: block; width: 112px; height: 112px; grid-area: 1 / 2 / span 2; color: var(--home-blue); }
+@media (scripting: enabled) {
+  .home-work li {
+    display: grid; grid-template: auto 1fr / minmax(0, 1fr) 112px;
+    column-gap: var(--plaque-s-6); min-height: 112px;
+  }
+  .home-work :is(h3, li p) { grid-column: 1; }
+}
+
+/* The portrait stays beside the list while it scrolls. .home-portrait fills the
+   grid area, so the portrait stops where the list does. */
 .home-face {
   position: sticky; top: var(--plaque-s-5);
   width: min(100%, 520px, (100svh - 48px) * 0.807);
@@ -176,12 +186,6 @@ body {
   -webkit-mask: var(--home-portrait) 50% 0 / contain no-repeat;
   mask: var(--home-portrait) 50% 0 / contain no-repeat;
 }
-.home-face, .home-stamp { color: var(--home-blue); }
-.home-face.is-live::before { visibility: hidden; }
-.home-face__dots { position: absolute; inset: 0; width: 100%; height: 100%; }
-
-/* On small screens each project carries its picture as a stamp instead. */
-.home-stamp { display: none; }
 
 .home-about {
   display: grid; grid-template-columns: subgrid; grid-column: 1 / -1;
@@ -217,12 +221,9 @@ body {
   .home-face { position: relative; top: 0; margin: var(--plaque-s-8) 0 0; width: min(100%, 380px); }
   .home-about { margin-top: var(--plaque-s-7); row-gap: var(--plaque-s-5); }
   .home-about__rest { justify-self: start; max-width: 36em; }
+  .home-stamp { width: 84px; height: 84px; }
   @media (scripting: enabled) {
-    /* The row is as tall as a stamp before the script draws one. */
-    .home-work li { display: grid; grid-template: minmax(84px, auto) auto / minmax(0, 1fr) 84px; column-gap: var(--plaque-s-4); }
-    .home-work li p { grid-column: 1 / -1; }
-    .home-work h3 { align-self: end; }
-    .home-stamp { display: block; width: 84px; height: 84px; grid-column: 2; grid-row: 1; }
+    .home-work li { grid-template-columns: minmax(0, 1fr) 84px; column-gap: var(--plaque-s-4); min-height: 84px; }
   }
 }
 /* Tablet: the portrait and the text about its subject share a row. */
@@ -230,12 +231,6 @@ body {
   .home-grid {
     grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
     grid-template-areas: "intro intro" "work work" "face about";
-  }
-  @media (scripting: enabled) {
-    .home-work li { grid-template-rows: auto auto; align-content: start; min-height: 84px; }
-    .home-work li p { grid-column: 1; }
-    .home-work h3 { align-self: start; }
-    .home-stamp { grid-row: 1 / span 2; }
   }
   .home-about { grid-template-columns: minmax(0, 1fr); grid-column: 2; align-self: end; margin-top: var(--plaque-s-8); }
 }
@@ -247,6 +242,13 @@ body {
   .home-name__word { display: block; }
   .home-name__word + .home-name__word { margin-left: 0; }
   .home-contact { gap: 0 24px; font-size: 18px; }
+  /* Phones: the picture sits beside the title, and the text runs full width. */
+  .home-stamp { grid-row: 1; }
+  @media (scripting: enabled) {
+    .home-work li { grid-template-rows: minmax(84px, auto) auto; }
+    .home-work li p { grid-column: 1 / -1; }
+    .home-work h3 { align-self: end; }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .home-name i { animation: none; }
