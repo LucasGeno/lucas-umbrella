@@ -9,13 +9,18 @@
 <meta name="theme-color" content="#f4f5f7" />
 <link rel="canonical" href="https://lucasreed.me/" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/css/touch-icon.png" />
 
 <meta property="og:title" content="Lucas Reed" />
 <meta property="og:description" content="Software engineer in Brussels. Data pipelines and internal tools at Lucien, a Belgian bike retailer, and web apps of my own after hours." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://lucasreed.me/" />
+<meta property="og:image" content="https://lucasreed.me/css/share-card.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Lucas Reed, software engineer in Brussels, with his portrait drawn in blue dots." />
 
-<meta name="twitter:card" content="summary" />
+<meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Lucas Reed" />
 <meta name="twitter:description" content="Software engineer in Brussels. Data pipelines and internal tools at Lucien, a Belgian bike retailer, and web apps of my own after hours." />
 
@@ -30,6 +35,8 @@
     "name": "Lucas Reed",
     "url": "https://lucasreed.me/",
     "description": "Software engineer in Brussels.",
+    "jobTitle": "Software engineer",
+    "worksFor": { "@type": "Organization", "name": "Lucien" },
     "image": "https://lucasreed.me/portrait.png",
     "sameAs": [
       "https://github.com/LucasGeno",
@@ -111,27 +118,27 @@
       <section class="home-work" id="work" aria-labelledby="work-title">
         <h2 id="work-title">Things I’ve built</h2>
         <ul>
-          <li>
+          <li data-picture="farmcore">
             <h3><a href="https://farmcore.farm/">When to spray a vineyard</a></h3>
             <p><b>FarmCore</b> tells a vine grower when to spray, and logs it. Built in three days at the EU Agri-Hackathon 2026 with Vasiliki Tsipi and Matteo Passeri. Open source. <a href="/tech/projects/farmcore">Read how it works</a>.</p>
           </li>
-          <li>
+          <li data-picture="importer">
             <h3><a href="/tech/projects/lucien-importer">Supplier data for bike shops</a></h3>
             <p>At Lucien, each supplier shares product data its own way, through an API or a spreadsheet. My <b>importer</b> loads it into Odoo, the system the shops run on, and sends only what changed.</p>
           </li>
-          <li>
+          <li data-picture="autopilot">
             <h3><a href="/tech/projects/lucien-po-automation">Order baskets that fill themselves</a></h3>
             <p>Also at Lucien. The <b>purchase-order autopilot</b> checks draft orders against suppliers’ prices and stock, then fills the basket. A buyer only has to check and confirm.</p>
           </li>
-          <li>
+          <li data-picture="ledger">
             <h3><a href="/news/">A daily tech and science brief</a></h3>
             <p>An AI drafts <b>The Ledger</b> each morning, and may only cite pages it actually fetched.</p>
           </li>
-          <li>
+          <li data-picture="hereloop">
             <h3><a href="https://hereloop.lucasreed.me/">Where to take unwanted things</a></h3>
             <p>Tell <b>hereloop</b> what you want rid of and it says where that can go, with the official source. An early prototype, for Brussels.</p>
           </li>
-          <li>
+          <li data-picture="chromacut">
             <h3><a href="/chromacut/">Clean cutouts for pixel art</a></h3>
             <p><b>chromacut</b> takes the green background out of AI-generated pixel art and leaves a transparent PNG. Open source.</p>
           </li>
@@ -139,14 +146,19 @@
         <p class="home-work__all"><a href="/tech/projects">See all projects</a></p>
       </section>
 
-      <div class="home-face" role="img" aria-label="Portrait of Lucas Reed, drawn in dots"></div>
+      <div class="home-portrait">
+        <div class="home-face" id="face" role="img" aria-label="Portrait of Lucas Reed, drawn in dots"></div>
+      </div>
 
       <section class="home-about" id="about" aria-labelledby="about-title">
         <h2 class="sr-only" id="about-title">About me</h2>
-        <p>At home I run a server with about 50 services, and AI agents that help look after it. They can look, suggest and draft, and anything that matters waits for my yes. So far, mostly they listen.</p>
-        <p>I studied bioinformatics and systems biology in Amsterdam, where my thesis tracked bacteria through microscope videos. These days I write Python, TypeScript, SQL and Bash.</p>
-        <p>I mostly want tools that keep working when I’m not watching.</p>
-        <p><a href="/tech/about">More about me</a>, or follow my writing <a href="/tech/feed.xml">by RSS</a>.</p>
+        <p class="home-about__lead">At home I run a server with about 50 services, and AI agents that help look after it. They can look, suggest and draft, and anything that matters waits for my yes. So far, mostly they listen.</p>
+        <div class="home-about__rest">
+          <p>I studied bioinformatics and systems biology in Amsterdam, where my thesis tracked bacteria through microscope videos. These days I write Python, TypeScript, SQL and Bash.</p>
+          <p>I mostly want tools that keep working when I’m not watching.</p>
+          <p><a href="/tech/about">More about me</a>, or follow my writing <a href="/tech/feed.xml">by RSS</a>.</p>
+        </div>
+        <p class="home-end">Email is the best way to reach me: <a href="mailto:hi@lucasreed.me">hi@lucasreed.me</a></p>
       </section>
     </div>
   </main>

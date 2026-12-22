@@ -1,36 +1,5 @@
-/* The landing page, 2.0. Loads after tokens.css (fonts, spacing, .sr-only) and
-   the shared identity chip sheet, and re-inks both: the --plaque-* colours below
-   also reach the chip through tokens.css. The error pages keep room1.css and the
-   old paper until this look is approved for them too. */
-:root,
-:root[data-theme="light"] {
-  color-scheme: light;
-  --plaque-paper: #f4f5f7;
-  --plaque-paper-2: #e6e8ed;
-  --plaque-ink: #0b0d14;
-  --plaque-ink-2: #2b2e38;
-  --plaque-ink-3: #555a68;
-  --plaque-line: #b9bfd6;
-  --home-blue: #1f37b4;
-  --home-portrait: url("portrait-light.svg");
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --plaque-paper: #0f1a5e;
-  --plaque-paper-2: #17236e;
-  --plaque-ink: #f1f3fb;
-  --plaque-ink-2: #d5daf2;
-  --plaque-ink-3: #b0b9e6;
-  --plaque-line: #5a69bd;
-  --home-blue: #c6d0ff;
-  --home-portrait: url("portrait-dark.svg");
-}
-:root {
-  --home-gutter: clamp(20px, 2.8vw, 48px);
-  --home-gap: clamp(32px, 4vw, 72px);
-  --home-fast: 150ms ease-out;
-}
-
+/* The landing page and the error pages. Loads after tokens.css and the shared
+   identity chip sheet, whose signed-out button it redraws as a quiet link. */
 html { -webkit-text-size-adjust: 100%; }
 body {
   background: var(--plaque-paper);
@@ -132,6 +101,10 @@ body {
 .l-R { --slot: 0.711em; }
 .l-e { --slot: 0.601em; }
 .l-d { --slot: 0.64em; }
+.l-0 { --slot: 0.677em; }
+.l-3 { --slot: 0.677em; }
+.l-4 { --slot: 0.677em; }
+.l-5 { --slot: 0.677em; }
 .home-name i:nth-child(2) { animation-delay: 45ms; }
 .home-name i:nth-child(3) { animation-delay: 90ms; }
 .home-name i:nth-child(4) { animation-delay: 135ms; }
@@ -146,15 +119,14 @@ body {
 .home-grid {
   display: grid;
   grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
-  grid-template-areas: "intro face" "work face" "work about";
-  grid-template-rows: auto auto 1fr;
+  grid-template-areas: "intro face" "work face" "about about";
   column-gap: var(--home-gap);
   margin-top: clamp(36px, 4.2cqi, 72px);
   padding-bottom: var(--plaque-s-8);
 }
 .home-intro { grid-area: intro; }
 .home-work { grid-area: work; }
-.home-face { grid-area: face; }
+.home-portrait { grid-area: face; }
 .home-about { grid-area: about; }
 
 .home-intro p {
@@ -188,25 +160,68 @@ body {
 .home-work b { font-weight: 600; color: var(--plaque-ink); }
 .home-work__all { margin-top: clamp(32px, 3cqi, 48px); font-weight: 500; }
 
+/* The portrait stays beside the list while it scrolls, because pointing at a
+   project reprints its dots (js/dots.js). At rest it is the static drawing.
+   .home-portrait fills the grid area, so the portrait stops where the list does. */
 .home-face {
-  width: 100%; max-width: 520px;
+  position: sticky; top: var(--plaque-s-5);
+  width: min(100%, 520px, (100svh - 48px) * 0.807);
   aspect-ratio: 1040 / 1288;
-  justify-self: end;
+  margin-left: auto;
+}
+.home-face::before {
+  content: ""; position: absolute; inset: 0;
   background: var(--home-blue);
   -webkit-mask: var(--home-portrait) 50% 0 / contain no-repeat;
   mask: var(--home-portrait) 50% 0 / contain no-repeat;
 }
-.home-about { padding-top: var(--plaque-s-7); max-width: 520px; width: 100%; justify-self: end; }
-.home-about p + p { margin-top: 1em; }
+.home-face.is-live::before { visibility: hidden; }
+.home-face__dots { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* On small screens each project carries its picture as a stamp instead. */
+.home-stamp { display: none; }
+
+.home-about {
+  display: grid; grid-template-columns: subgrid; grid-column: 1 / -1;
+  row-gap: var(--plaque-s-7);
+  margin-top: clamp(72px, 8cqi, 136px);
+}
+.home-about__lead {
+  max-width: 25em;
+  font-size: clamp(22px, 2.3cqi, 36px); font-weight: 500;
+  line-height: 1.28; letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+.home-about__rest { width: 100%; max-width: 520px; justify-self: end; }
+.home-about__rest p + p { margin-top: 1em; }
+.home-end { grid-column: 1 / -1; font-size: 20px; font-weight: 500; }
+.home-end a { display: inline-block; padding: 8px 0; }
+
+/* ---- error pages ---- */
+.home-name--status { margin-left: -0.02em; font-size: min(44cqi, 62svh); }
+.home-status { margin-top: clamp(28px, 4cqi, 56px); padding-bottom: var(--plaque-s-8); }
+.home-status p { max-width: 25em; font-size: clamp(22px, 2.3cqi, 36px); font-weight: 500; line-height: 1.28; letter-spacing: -0.012em; }
+.home-status p + p { margin-top: var(--plaque-s-4); font-size: 20px; letter-spacing: normal; }
+.home-status a { display: inline-block; padding: 8px 0; }
+
+/* ---- theme change: the new paper spreads from the button (js/home.js) ---- */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 @media (max-width: 860px) {
   .home-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "intro" "work" "face" "about";
-    grid-template-rows: none;
   }
-  .home-face { justify-self: start; margin-top: var(--plaque-s-8); }
-  .home-about { justify-self: start; max-width: 36em; }
+  .home-face { position: relative; top: 0; margin: var(--plaque-s-8) 0 0; width: min(100%, 380px); }
+  .home-about { margin-top: var(--plaque-s-7); row-gap: var(--plaque-s-5); }
+  .home-about__rest { justify-self: start; max-width: 36em; }
+  @media (scripting: enabled) {
+    /* The row is as tall as a stamp before the script draws one. */
+    .home-work li { display: grid; grid-template: minmax(84px, auto) auto / minmax(0, 1fr) 84px; column-gap: var(--plaque-s-4); }
+    .home-work li p { grid-column: 1 / -1; }
+    .home-work h3 { align-self: end; }
+    .home-stamp { display: block; width: 84px; height: 84px; grid-column: 2; grid-row: 1; }
+  }
 }
 /* Tablet: the portrait and the text about its subject share a row. */
 @media (min-width: 601px) and (max-width: 860px) {
@@ -214,10 +229,15 @@ body {
     grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
     grid-template-areas: "intro intro" "work work" "face about";
   }
-  .home-about { align-self: end; padding-top: var(--plaque-s-8); }
+  @media (scripting: enabled) {
+    .home-work li { grid-template-rows: auto auto; align-content: start; min-height: 84px; }
+    .home-work li p { grid-column: 1; }
+    .home-work h3 { align-self: start; }
+    .home-stamp { grid-row: 1 / span 2; }
+  }
+  .home-about { grid-template-columns: minmax(0, 1fr); grid-column: 2; align-self: end; margin-top: var(--plaque-s-8); }
 }
 @media (max-width: 600px) {
-  .home-face { max-width: 380px; }
   body { font-size: 17px; }
   .home-bar { min-height: 60px; }
   .home-bar nav { gap: 18px; }
@@ -233,11 +253,12 @@ body {
 }
 @media (forced-colors: active) {
   /* The dots take the system's ink, so the system picks the portrait too. */
-  .home-face {
-    forced-color-adjust: none; background: CanvasText;
+  .home-face, .home-stamp { forced-color-adjust: none; --home-blue: CanvasText; }
+  .home-face::before {
+    background: CanvasText;
     -webkit-mask-image: url("portrait-light.svg"); mask-image: url("portrait-light.svg");
   }
 }
 @media (forced-colors: active) and (prefers-color-scheme: dark) {
-  .home-face { -webkit-mask-image: url("portrait-dark.svg"); mask-image: url("portrait-dark.svg"); }
+  .home-face::before { -webkit-mask-image: url("portrait-dark.svg"); mask-image: url("portrait-dark.svg"); }
 }

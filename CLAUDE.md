@@ -2,7 +2,8 @@
 
 Static umbrella landing served at `lucasreed.me/` — the name across
 the page in letters that thin out near the pointer, one sentence about Lucas,
-contact links, six projects in plain words and a portrait in dots. Hand-written HTML/CSS/JS. **No build
+contact links, six projects in plain words and a portrait in dots. Pointing at a
+project reprints the dots as a picture of it. Hand-written HTML/CSS/JS. **No build
 step, no package.json, no dependencies.**
 
 ## Layout
@@ -10,11 +11,13 @@ step, no package.json, no dependencies.**
 | Path | What |
 |---|---|
 | `index.html` | the whole landing page |
-| `404.html` / `403.html` / `500.html` | plaque-styled error pages; the wordmark is the status digits |
-| `css/tokens.css` | fonts, spacing and the old paper palette; every page loads it |
-| `css/home.css`, `js/home.js` | the landing page: its palette, layout, theme button and wordmark |
+| `404.html` / `403.html` / `500.html` | error pages in the same look; the wordmark is the status digits |
+| `css/tokens.css` | fonts, spacing and both palettes |
+| `css/home.css`, `js/home.js` | layout, theme button and wordmark, for every page |
+| `js/dots.js` | canvas dots: the reprinting portrait (wide screens) and the small stamps (narrow ones) |
+| `js/pictures.js` | the drawing for each project, keyed by `data-picture` in `index.html` |
+| `css/share-card.png`, `css/touch-icon.png` | link preview (1200x630) and home-screen icon |
 | `css/portrait-{light,dark}.svg` | the dotted portrait, one per theme, used as CSS masks; rebuilt from `portrait.png` by `build-portrait.py` |
-| `css/room1.css`, `js/app.js`, `js/reveal.mjs` | the Plaque look, now only on the error pages |
 | `fonts/` | RobotoFlex + InterTight variable fonts (Latin WOFF2 subsets, `build-fonts.sh`), loaded via `@font-face` and preloaded |
 
 ## Local preview
@@ -29,7 +32,7 @@ absolute paths, and the fonts need a real origin.
 Tests are plain `node:assert` scripts, no runner:
 
 ```bash
-node test_index_links.mjs && node test_error_pages.mjs && node js/test_should_reveal.mjs
+for t in test_*.mjs; do node "$t" || break; done
 ```
 
 Visual changes carry proof (`ui-craft` N12): screenshot the served page at
@@ -56,21 +59,24 @@ and the explicit publish step.
 - Facts on the landing page must match what `/tech` publishes.
 - Caddy serves only `/css`, `/js`, `/fonts`, `/favicon.svg` and `/portrait.png`
   from this repo, so new assets go in one of those folders.
-- `home.css` re-inks the `--plaque-*` tokens, which also colours the identity
-  chip. It must load after `identity-chip.css`, and must not style inside
-  `.identity-popover`.
+- The `--plaque-*` tokens also colour the shared identity chip. `home.css` must
+  load after `identity-chip.css` and must not style inside `.identity-popover`.
+- The canvas in `js/dots.js` replaces the static portrait on first use, so its
+  grid must match `build-portrait.py`; `test_dots.mjs` checks that.
+- `css/share-card.png` is a screenshot of this page. Retake it when the intro,
+  the colours or the portrait change.
 
 - `/static/_shared/identity-chip.{css,js}` come from the platform's FastAPI
   admin app, not this repo, and 404 under a local static server. Every plaque
   page (`/` and the error pages) ships the chip slot in `.plaque-chrome`, left
   of the toggle: a real `<a href="/login?next=/" data-state="loading">Sign in</a>`
-  styled by `home.css` or `room1.css`, so it works without JS and locally.
+  styled by `home.css`, so it works without JS and locally.
   The hydrator swaps the wrap for the `/auth/me` fragment; `tokens.css` maps
   `--paper`/`--ink`/`--line`/`--muted` for the shared chip styles.
   `test_chip_slot.mjs` pins the placeholder markup.
-- The error pages share the plaque markup and `id="wordmark"` so `app.js`
-  animates them; `test_error_pages.mjs` asserts that shape and the absence of
-  the scroll-below sections. Keep both in sync when the plaque changes.
+- The error pages repeat the header markup of `index.html` and use root-absolute
+  asset paths, because Caddy serves them for misses at any depth. Keep the
+  header in sync; `test_error_pages.mjs` asserts the shape.
 - Theme boots from an inline script reading `localStorage["theme"]` (shared
   with /tech, /news and admin; the legacy `umbrella-theme` key is migrated
   once and removed) before CSS applies. Default is light via `html[data-theme]`; don't move that
