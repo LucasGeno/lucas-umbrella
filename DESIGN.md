@@ -53,7 +53,8 @@ shared identity chip reads them.
   text blue. In the top bar the underline appears on hover.
 - Focus is a 2px blue outline, 4px off. Controls and links that stand alone
   are 44px high to tap; project titles and links inside text are not padded.
-- Theme is `data-theme` on `<html>`, stored under `theme`, light by default.
+- Theme is `data-theme` on `<html>`, set before the CSS applies. It
+  follows the device until someone picks; the pick is stored under `theme`.
 
 ## Dots
 
@@ -71,11 +72,15 @@ shared identity chip reads them.
 - One entrance: the wordmark's letters settle once, 700ms each and 45ms apart.
 - The wordmark leans away from the pointer: letters near it go thin (weight 760
   to 130) and spring back.
-- Dots change size, not place. A new picture arrives as a wave from whatever
-  asked for it (0.3ms per unit of distance, 75ms per dot), about a second in all.
+- A picture tells a small story in a 3.2s loop that starts and ends on the still,
+  so it never goes blank or jumps. Only its dots change size, 24 times a second.
+- One picture moves at a time. Pointing at a project or tabbing to it plays three
+  loops; leaving lets the loop finish, at 5x if another starts. Escape stops it.
+- Without a mouse, the picture nearest the middle plays one loop when scrolling
+  stops.
 - Colours change in 150ms, ease-out. The theme spreads from its button, 450ms.
 - Wait 90ms before answering a hover, and do nothing while the page scrolls.
-- Reduced motion swaps pictures at once and drops the rest. Nothing draws while
+- Reduced motion keeps every picture still and drops the rest. Nothing draws while
   nothing changes.
 
 ## Words

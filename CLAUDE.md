@@ -2,8 +2,8 @@
 
 Static umbrella landing served at `lucasreed.me/` — the name across
 the page in letters that thin out near the pointer, one sentence about Lucas,
-contact links, six projects in plain words and a portrait in dots. Pointing at a
-project reprints the dots as a picture of it. Hand-written HTML/CSS/JS. **No build
+contact links, six projects in plain words and a portrait in dots. Each project
+has a small dotted picture that moves when pointed at. Hand-written HTML/CSS/JS. **No build
 step, no package.json, no dependencies.**
 
 ## Layout
@@ -14,7 +14,7 @@ step, no package.json, no dependencies.**
 | `404.html` / `403.html` / `500.html` | error pages in the same look; the wordmark is the status digits |
 | `css/tokens.css` | fonts, spacing and both palettes |
 | `css/home.css`, `js/home.js` | layout, theme button and wordmark, for every page |
-| `js/dots.js` | canvas dots: the reprinting portrait (wide screens) and the small stamps (narrow ones) |
+| `js/dots.js` | prints the project pictures as dots on canvas and plays their loops |
 | `js/pictures.js` | the drawing for each project, keyed by `data-picture` in `index.html` |
 | `css/share-card.png`, `css/touch-icon.png` | link preview (1200x630) and home-screen icon |
 | `css/portrait-{light,dark}.svg` | the dotted portrait, one per theme, used as CSS masks; rebuilt from `portrait.png` by `build-portrait.py` |
@@ -61,8 +61,8 @@ and the explicit publish step.
   from this repo, so new assets go in one of those folders.
 - The `--plaque-*` tokens also colour the shared identity chip. `home.css` must
   load after `identity-chip.css` and must not style inside `.identity-popover`.
-- The canvas in `js/dots.js` replaces the static portrait on first use, so its
-  grid must match `build-portrait.py`; `test_dots.mjs` checks that.
+- A drawing in `js/pictures.js` takes `t`, 0 to 1 over one loop, and must look the
+  same at both ends: it rests at 0 and every loop stops there.
 - `css/share-card.png` is a screenshot of this page. Retake it when the intro,
   the colours or the portrait change.
 
@@ -79,7 +79,7 @@ and the explicit publish step.
   header in sync; `test_error_pages.mjs` asserts the shape.
 - Theme boots from an inline script reading `localStorage["theme"]` (shared
   with /tech, /news and admin; the legacy `umbrella-theme` key is migrated
-  once and removed) before CSS applies. Default is light via `html[data-theme]`; don't move that
+  once and removed) before CSS applies. Without a saved choice the page follows the device; without scripts it is light, via `html[data-theme]`. Don't move that
   script below the stylesheets or returning dark visitors get a flash.
 - This page opts out of the platform's `umbrella-bar` — it *is* home.
 - Cloudflare fronts the site; after a content-shape change run
