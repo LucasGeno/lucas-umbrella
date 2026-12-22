@@ -55,7 +55,8 @@ function print(name, pitch) {
 }
 
 const dot = (c, x, y, r) => { c.moveTo(x + r, y); c.arc(x, y, r, 0, 6.2832); };
-const blue = (el) => getComputedStyle(el).getPropertyValue("--home-blue");
+// The resolved colour: a canvas remembers what a keyword like CanvasText meant before.
+const blue = (el) => getComputedStyle(el).color;
 
 /** A project's picture as a small square of dots, for screens without room for the field. */
 export function stamp(canvas, name) {

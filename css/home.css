@@ -175,6 +175,7 @@ body {
   -webkit-mask: var(--home-portrait) 50% 0 / contain no-repeat;
   mask: var(--home-portrait) 50% 0 / contain no-repeat;
 }
+.home-face, .home-stamp { color: var(--home-blue); }
 .home-face.is-live::before { visibility: hidden; }
 .home-face__dots { position: absolute; inset: 0; width: 100%; height: 100%; }
 
