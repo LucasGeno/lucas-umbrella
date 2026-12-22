@@ -33,6 +33,22 @@ export const pictures = {
       for (let i = 0; i < n; i++) grape(g, 50 + (i - (n - 1) / 2) * 15.4, y, 8.3, dark);
     });
   },
+  // AsLocals: a home with the lights on and the door open.
+  aslocals(g, dark) {
+    const lit = dark ? 1 : 0, gap = (path) => {
+      g.save(); g.globalCompositeOperation = "destination-out"; g.lineWidth = 5; g.stroke(path); g.restore();
+    };
+    g.lineJoin = g.lineCap = "round";
+    ink(g, 1); g.fillRect(72, 6, 10, 28);
+    ink(g, dark ? 0.4 : 0.32); g.fill(new Path2D("M50 18 88 51V97H12V51Z"));
+    const roof = new Path2D("M50 2 99 44 92 52 50 16 8 52 1 44Z");
+    gap(roof); ink(g, 1); g.fill(roof);
+    for (const pane of [new Path2D("M19 58H33V74H19Z"), new Path2D("M43 28H57V41H43Z"), new Path2D("M38 54H60V97H38Z")]) {
+      cut(g, pane); ink(g, lit); g.fill(pane);
+    }
+    const door = new Path2D("M60 54 79 50V103L60 97Z");
+    gap(door); cut(g, door); ink(g, dark ? 0.62 : 1); g.fill(door);
+  },
   // Supplier data: what the shops sell.
   importer(g) {
     ink(g, 1); g.lineCap = g.lineJoin = "round";
@@ -86,15 +102,5 @@ export const pictures = {
     }
     g.fill(new Path2D("M50 76C38 60 31 53 31 43A19 19 0 0 1 69 43C69 53 62 60 50 76Z"));
     const hole = new Path2D(); hole.arc(50, 43, 7.5, 0, 7); cut(g, hole);
-  },
-  // chromacut: a sprite with half its green screen already gone.
-  chromacut(g) {
-    const sprite = ["..#..#..", "...##...", ".######.", "##.##.##", "########", "#.####.#", "#.#..#.#", "..#..#.."];
-    ink(g, 0.22); g.fillRect(0, 0, 50, 100);
-    const body = new Path2D(), legs = new Path2D();
-    sprite.forEach((row, y) => [...row].forEach((bit, x) => {
-      if (bit === "#") (y > 4 ? legs : body).rect(8 + x * 10.5, 8 + y * 10.5, 10.7, 10.7); // overlap, or seams print
-    }));
-    for (const [part, amount] of [[legs, 0.72], [body, 1]]) { cut(g, part); ink(g, amount); g.fill(part); }
   },
 };

@@ -26,11 +26,11 @@ const work = section(/<section class="home-work"[^>]*>([\s\S]*?)<\/section>/);
 const projects = [...work.matchAll(/<li[^>]*>\s*<h3><a href="([^"]+)">[^<]+<\/a><\/h3>\s*<p>([\s\S]*?)<\/p>/g)];
 assert.deepEqual(projects.map((m) => [m[2].match(/<b>([^<]+)<\/b>/)[1], m[1]]), [
   ["FarmCore", "https://farmcore.farm/"],
+  ["AsLocals", "https://aslocals.app/"],
   ["importer", "/tech/projects/lucien-importer"],
   ["purchase-order autopilot", "/tech/projects/lucien-po-automation"],
   ["The Ledger", "/news/"],
   ["hereloop", "https://hereloop.lucasreed.me/"],
-  ["chromacut", "/chromacut/"],
 ]);
 // js/dots.js prints a picture for every project it is asked for.
 const asked = [...work.matchAll(/data-picture="([^"]+)"/g)].map((m) => m[1]);
