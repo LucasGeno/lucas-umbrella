@@ -1,7 +1,8 @@
 # lucas-umbrella
 
-Static umbrella landing at `https://lucasreed.me/` — the Plaque hero, with
-About / Index / Contact museum-label sections scrolling below.
+Static umbrella landing at `https://lucasreed.me/` — who Lucas is, how to
+reach him and six projects. The 403, 404 and 500 pages share
+its look.
 
 The platform's Caddy reverse proxy serves `/srv/umbrella/` at exact-match `/`,
 from `/opt/platform/umbrella/` on the `lucas-platform` host (Contabo).
@@ -15,7 +16,7 @@ with `apply` checked to publish. Confirm the run's source SHA before applying.
 
 ## Local development
 
-No build step. Open `index.html` in a browser or run a static server:
+No build step. Run a static server (the scripts and fonts need one):
 
 ```bash
 python3 -m http.server 8080
