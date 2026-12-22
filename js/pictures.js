@@ -36,7 +36,7 @@ export const pictures = {
   // AsLocals: a home with the lights on and the door open.
   aslocals(g, dark) {
     const lit = dark ? 1 : 0, gap = (path) => {
-      g.save(); g.globalCompositeOperation = "destination-out"; g.lineWidth = 5; g.stroke(path); g.restore();
+      g.save(); g.globalCompositeOperation = "destination-out"; g.strokeStyle = "#000"; g.lineWidth = 5; g.stroke(path); g.restore();
     };
     g.lineJoin = g.lineCap = "round";
     ink(g, 1); g.fillRect(72, 6, 10, 28);

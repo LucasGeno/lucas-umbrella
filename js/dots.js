@@ -61,7 +61,8 @@ const blue = (el) => getComputedStyle(el).color;
 /** A project's picture as a small square of dots, for screens without room for the field. */
 export function stamp(canvas, name) {
   const SIZE = 84, STEP = 2.8, scale = Math.min(devicePixelRatio || 1, 3);
-  const radius = print(name, STEP), unit = 100 / SIZE;
+  const EDGE = 4; // room for the art that reaches past its box
+  const radius = print(name, STEP), unit = (100 + 2 * EDGE) / SIZE;
   canvas.width = canvas.height = SIZE * scale;
   const c = canvas.getContext("2d");
   c.scale(scale, scale);
@@ -69,7 +70,7 @@ export function stamp(canvas, name) {
   c.beginPath();
   for (let y = STEP / 2, row = 0; y < SIZE; y += STEP * 0.866, row++) {
     for (let x = row % 2 ? STEP : STEP / 2; x < SIZE; x += STEP) {
-      const r = radius(x * unit, y * unit);
+      const r = radius(x * unit - EDGE, y * unit - EDGE);
       if (r > 0.25) dot(c, x, y, r);
     }
   }
@@ -97,9 +98,10 @@ export function dotField(face, still) {
 
   const draw = () => {
     const width = Math.round(face.clientWidth * Math.min(devicePixelRatio || 1, 2));
-    if (canvas.width !== width) {
+    const height = Math.round((width * H) / W);
+    if (canvas.width !== width || canvas.height !== height) { // a new canvas is already 300 wide
       canvas.width = width;
-      canvas.height = Math.round((width * H) / W);
+      canvas.height = height;
     }
     c.setTransform(width / W, 0, 0, width / W, 0, 0);
     c.clearRect(0, 0, W, H);

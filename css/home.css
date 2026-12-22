@@ -56,7 +56,7 @@ body {
 /* The signed-out chip, before and after identity-chip.js swaps in the server's
    copy: a quiet link, not the boxed button the shared sheet draws. */
 .plaque-chrome .identity-chip:not([data-state="authed"]) {
-  height: auto; border: 0; background: none;
+  height: auto; min-height: 44px; border: 0; background: none;
   color: var(--plaque-ink-3);
   font: inherit; letter-spacing: normal; text-transform: none;
 }
@@ -140,7 +140,7 @@ body {
   margin-top: var(--plaque-s-4);
   font-size: 20px; font-weight: 500;
 }
-.home-contact a { display: inline-block; padding: 8px 0; }
+.home-contact a { display: inline-block; padding: 9px 0; }
 
 .home-work { margin-top: clamp(48px, 5cqi, 88px); }
 .home-work h2 {
@@ -156,9 +156,10 @@ body {
 }
 .home-work li:first-child h3 { font-size: clamp(27px, 3.3cqi, 52px); }
 .home-work h3 a { text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
-.home-work li p { margin-top: 10px; max-width: 36em; color: var(--plaque-ink-2); text-wrap: pretty; }
+.home-work li p { margin-top: 10px; max-width: 31em; color: var(--plaque-ink-2); text-wrap: pretty; }
 .home-work b { font-weight: 600; color: var(--plaque-ink); }
-.home-work__all { margin-top: clamp(32px, 3cqi, 48px); font-weight: 500; }
+.home-work__all { margin-top: clamp(22px, 2.4cqi, 38px); font-weight: 500; }
+.home-work__all a { display: inline-block; padding: 10px 0; }
 
 /* The portrait stays beside the list while it scrolls, because pointing at a
    project reprints its dots (js/dots.js). At rest it is the static drawing.
