@@ -51,8 +51,8 @@ shared identity chip reads them.
 
 - A link is text with a blue underline, 1px (2px on titles). Hover turns the
   text blue. In the top bar the underline appears on hover.
-- Focus is a 2px blue outline, 4px off. Tap targets are 44px where a control
-  stands alone.
+- Focus is a 2px blue outline, 4px off. Controls and links that stand alone
+  are 44px high to tap; project titles and links inside text are not padded.
 - Theme is `data-theme` on `<html>`, stored under `theme`, light by default.
 
 ## Dots
@@ -72,7 +72,7 @@ shared identity chip reads them.
 - The wordmark leans away from the pointer: letters near it go thin (weight 760
   to 130) and spring back.
 - Dots change size, not place. A new picture arrives as a wave from whatever
-  asked for it (0.3ms per unit of distance, 75ms per dot), under a second in all.
+  asked for it (0.3ms per unit of distance, 75ms per dot), about a second in all.
 - Colours change in 150ms, ease-out. The theme spreads from its button, 450ms.
 - Wait 90ms before answering a hover, and do nothing while the page scrolls.
 - Reduced motion swaps pictures at once and drops the rest. Nothing draws while

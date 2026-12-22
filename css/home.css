@@ -204,7 +204,7 @@ body {
 .home-status { margin-top: clamp(28px, 4cqi, 56px); padding-bottom: var(--plaque-s-8); }
 .home-status p { max-width: 25em; font-size: clamp(22px, 2.3cqi, 36px); font-weight: 500; line-height: 1.28; letter-spacing: -0.012em; }
 .home-status p + p { margin-top: var(--plaque-s-4); font-size: 20px; letter-spacing: normal; }
-.home-status a { display: inline-block; padding: 8px 0; }
+.home-status a { display: inline-block; padding: 10px 0; }
 
 /* ---- theme change: the new paper spreads from the button (js/home.js) ---- */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
