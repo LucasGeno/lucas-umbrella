@@ -1,8 +1,9 @@
 # Design: lucasreed.me 2.0
 
 The look of the landing page and error pages, written down so `/tech` and
-`/news` can share it. Values live in `css/tokens.css`; if this file and the CSS
-disagree, the CSS wins and this file needs fixing.
+`/news` can share it. Colours, fonts and spacing live in `css/tokens.css`, type
+sizes in `css/home.css`, dots and motion in `js/dots.js` and `js/home.js`. If
+this file and the code disagree, the code wins and this file needs fixing.
 
 ## Idea
 
@@ -28,20 +29,22 @@ shared identity chip reads them.
 ## Type
 
 - Roboto Flex, always wide (`font-stretch: 125%`): wordmark and titles.
-  Wordmark weight 760, `opsz` 144, tracking -0.025em, line height 0.8. Titles
+  Wordmark weight 760, `opsz` 144, tracking -0.025em, line height 0.8 (0.86 on
+  phones, where it takes two lines). Titles
   weight 680, tracking -0.025em, line height 1.15.
 - Inter Tight for everything else: 400 for text, 500 for the lead and contact
   links, 600 for a name inside a sentence.
 - Body 18px at 1.5, 17px on phones. Lead 22 to 36px at 1.28. Titles 21 to 34px;
   the first in a list 27 to 52px. Section heading 20px, weight 500, quiet text.
-- Lines stay under about 65 characters. Sentence case. No all-caps labels, no
+- Lines stay under about 75 characters. Sentence case. No all-caps labels, no
   mono for small print.
 
 ## Space and layout
 
 - Steps: 8, 12, 16, 24, 32, 48, 64px. Page gutter `clamp(20px, 2.8vw, 48px)`,
   column gap `clamp(32px, 4vw, 72px)`, page at most 1600px.
-- Left aligned, two columns at 60/40 above 860px, one below.
+- Left aligned, two columns at 60/40 above 860px. Below that the list takes the
+  full width, and under 600px everything is one column.
 - Group with space. No cards, shadows, pills, rounded boxes or hairline grids.
 
 ## Links and controls
@@ -65,9 +68,11 @@ shared identity chip reads them.
 ## Motion
 
 - Motion answers the reader or shows what changed. Nothing fades up on scroll.
-- One entrance: the wordmark's letters settle once, 700ms.
+- One entrance: the wordmark's letters settle once, 700ms each and 45ms apart.
+- The wordmark leans away from the pointer: letters near it go thin (weight 760
+  to 130) and spring back.
 - Dots change size, not place. A new picture arrives as a wave from whatever
-  asked for it (0.3ms per unit of distance, 75ms per dot), about 600ms in all.
+  asked for it (0.3ms per unit of distance, 75ms per dot), under a second in all.
 - Colours change in 150ms, ease-out. The theme spreads from its button, 450ms.
 - Wait 90ms before answering a hover, and do nothing while the page scrolls.
 - Reduced motion swaps pictures at once and drops the rest. Nothing draws while
