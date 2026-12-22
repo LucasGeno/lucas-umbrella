@@ -57,6 +57,13 @@ toggle.addEventListener("click", () => {
     { duration: 450, easing: "cubic-bezier(0.3, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" },
   ), () => {}); // a skipped transition has still changed the theme
 });
+// Coming back to a page the browser kept: the choice may have changed elsewhere.
+addEventListener("pageshow", (e) => {
+  if (!e.persisted) return;
+  let theme = null;
+  try { theme = localStorage.getItem("theme"); } catch (e) {}
+  if ((theme === "dark" || theme === "light") && theme !== root.dataset.theme) wear(theme);
+});
 showTheme();
 
 // ---- pictures: each project carries one in dots, and it plays when asked ----
@@ -74,12 +81,14 @@ if (projects.length) import("./dots.js").then(({ picture }) => {
   }));
   const each = (what) => { for (const p of pictures.values()) p[what](); };
   redraw = () => each("refresh");
-  // Prints the first time too, and again when the layout or the zoom changes the size.
+  // Prints the first time too, and again when the layout changes the size.
   const sizes = new ResizeObserver((entries) => {
     for (const { target } of entries) pictures.get(target.parentElement).refresh();
   });
   for (const item of projects) sizes.observe(item.lastElementChild);
-  addEventListener("resize", redraw);
+  // Zoom, or a window moved to another screen, changes how sharp a print must be.
+  const watch = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => { redraw(); watch(); }, { once: true });
+  watch();
   // With forced colours the ink is the system's, and it can change while the page is open.
   matchMedia("(forced-colors: active)").addEventListener("change", () => redraw());
 
@@ -116,7 +125,7 @@ if (projects.length) import("./dots.js").then(({ picture }) => {
     if (e.target.matches(":focus-visible")) { pointer = over = null; aim(0); }
   });
   document.addEventListener("focusout", () => aim(220));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") each("halt"); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { clearTimeout(timer); each("halt"); } });
   still.addEventListener("change", () => each("halt"));
 
   // Projects passing under a resting pointer play only once the page stops.

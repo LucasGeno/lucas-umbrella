@@ -24,8 +24,8 @@ for (const page of ["index.html", "403.html", "404.html", "500.html"]) {
   for (const [, letter] of html.matchAll(/<i class="(l-\w)">/g)) assert.match(css, new RegExp(`\\.${letter} \\{ --slot: [\\d.]+em; \\}`), `${page}: ${letter} has a slot width`);
 }
 
-// Every drawing runs on light and dark paper, moves, and ends its loop where it
-// began, so stopping on the still never jumps. A stroke is noted as what it asks
+// Every drawing runs on light and dark paper and moves. Those that can are held to
+// ending the loop where it began, so stopping on the still never jumps. A stroke is noted as what it asks
 // of the pen, with rounding for the last float and with turns taken away.
 let strokes = [];
 const note = (key, args) => strokes.push(`${key} ${args.map((a) => (typeof a === "number" ? Math.round(a * 1e6) / 1e6 + 0 : a?.d ?? "")).join(" ")}`);
@@ -40,6 +40,37 @@ for (const [name, draw] of Object.entries(pictures)) for (const dark of [false, 
   const rest = trace(draw, dark, 0);
   if (!HALF_TURN.includes(name)) assert.equal(trace(draw, dark, 1), rest, `${name} ends where it began`);
   assert.notEqual(trace(draw, dark, 0.3), rest, `${name} moves`);
+}
+
+// A picture plays the loops it was asked for, ends on the still, and halts at once.
+{
+  let clock = 0, next = null, moments = [];
+  const context = () => new Proxy({}, {
+    get: (_, key) => (key === "getImageData" ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(255) }) : () => { if (key === "fill") moments.push(clock); }),
+    set: () => true,
+  });
+  const canvas = () => { const c = context(); return { clientWidth: 150, width: 300, height: 150, getContext: () => c }; };
+  Object.assign(globalThis, {
+    document: { createElement: canvas, documentElement: { dataset: { theme: "light" } } },
+    matchMedia: () => ({ matches: false }), getComputedStyle: () => ({ color: "blue" }), devicePixelRatio: 2,
+    requestAnimationFrame: (f) => { next = f; return 1; }, cancelAnimationFrame: () => { next = null; },
+  });
+  performance.now = () => clock;
+  const run = (ms) => { for (const end = clock + ms; clock < end && next;) { clock += 16; const f = next; next = null; f(clock); } };
+  const asked = [], real = pictures.ledger;
+  pictures.ledger = (g, dark, t) => asked.push(t);
+  const paper = canvas(), ledger = dots.picture(paper, "ledger");
+  ledger.refresh();
+  assert.deepEqual([paper.width, paper.height, asked.at(-1), moments.length], [300, 300, 0, 1], "a print fills the canvas, which starts 300 by 150, with the still");
+  ledger.play(3); run(9000);
+  assert.ok(next && asked.length > 150, "three loops are still going after 9 s");
+  run(2000);
+  assert.ok(!next && asked.at(-1) === 0, "then it rests on the still");
+  ledger.play(3); run(1000); ledger.stop(); run(2100); assert.ok(next, "leaving lets the loop finish");
+  run(400); assert.ok(!next && asked.at(-1) === 0, "and no more than that");
+  ledger.play(3); run(1000); ledger.stop(true); run(600); assert.ok(!next, "another picture hurries it");
+  ledger.play(3); run(1000); ledger.halt(); assert.ok(!next && asked.at(-1) === 0, "halt is at once");
+  pictures.ledger = real;
 }
 
 console.log("behaviour ok");
