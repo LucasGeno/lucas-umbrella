@@ -60,6 +60,8 @@ if (face) import("./dots.js").then(({ dotField, stamp }) => {
   });
   redraw = () => { field.retheme(); stamps.forEach((print) => print()); };
   redraw();
+  // With forced colours the ink is the system's, and it can change while the page is open.
+  for (const query of ["(forced-colors: active)", "(prefers-color-scheme: dark)"]) matchMedia(query).addEventListener("change", () => redraw());
 
   const roomy = matchMedia("(min-width: 861px)");
   let pointer = null, over = null, shown = null, timer = 0;

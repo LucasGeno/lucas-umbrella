@@ -22,6 +22,7 @@ for (const [, path] of read("js/dots.js").matchAll(/new URL\(`\.\.\/([^`]+)`/g))
 for (const page of ["index.html", "403.html", "404.html", "500.html"]) {
   const html = read(page);
   for (const id of ["toggle", "name", ...(page === "index.html" ? ["face"] : [])]) assert.ok(html.includes(`id="${id}"`), `${page} has #${id}`);
+  assert.match(html, /<script type="module" src="\/?js\/home\.js"><\/script>/, `${page} loads js/home.js`);
   assert.match(html, /<meta name="theme-color"/, `${page} has the theme colour js/home.js updates`);
   for (const [, letter] of html.matchAll(/<i class="(l-\w)">/g)) assert.match(css, new RegExp(`\\.${letter} \\{ --slot: [\\d.]+em; \\}`), `${page}: ${letter} has a slot width`);
 }
