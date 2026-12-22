@@ -87,6 +87,7 @@ and the explicit publish step.
 
 ## Also see
 
+- `DESIGN.md` — colour, type, space, dots and motion rules, shared with /tech and /news
 - `README.md` — the same ground, for humans
 - `lucas-platform/AGENTS.md` — routing authority, Caddy gotchas
 - Design rationale: `lucas-platform/docs/designs/2026-06-05-lucas-umbrella-extraction.md`
