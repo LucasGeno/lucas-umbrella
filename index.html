@@ -4,21 +4,20 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Lucas Reed</title>
-<meta name="description" content="Software engineer in Brussels. A personal index of small sites — web apps, infrastructure, daily briefs." />
-<meta name="color-scheme" content="dark light" />
-<meta name="theme-color" content="#f3ede0" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#14110d" media="(prefers-color-scheme: dark)" />
+<meta name="description" content="Software engineer in Brussels. Data pipelines and internal tools at Lucien, a Belgian bike retailer, and web apps of my own after hours." />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#f4f5f7" />
 <link rel="canonical" href="https://lucasreed.me/" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
 <meta property="og:title" content="Lucas Reed" />
-<meta property="og:description" content="Software engineer in Brussels. A personal index of small sites — web apps, infrastructure, daily briefs." />
+<meta property="og:description" content="Software engineer in Brussels. Data pipelines and internal tools at Lucien, a Belgian bike retailer, and web apps of my own after hours." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://lucasreed.me/" />
 
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Lucas Reed" />
-<meta name="twitter:description" content="Software engineer in Brussels. A personal index of small sites — web apps, infrastructure, daily briefs." />
+<meta name="twitter:description" content="Software engineer in Brussels. Data pipelines and internal tools at Lucien, a Belgian bike retailer, and web apps of my own after hours." />
 
 <script type="application/ld+json">
 {
@@ -69,175 +68,91 @@
 </script>
 
 <link rel="stylesheet" href="css/tokens.css" />
-<link rel="stylesheet" href="css/room1.css" />
 <link rel="stylesheet" href="/static/_shared/identity-chip.css?v=2" />
+<link rel="stylesheet" href="css/home.css" />
 </head>
 <body>
-<div class="plaque-grain" aria-hidden="true"></div>
-<main class="umbrella">
-  <section class="plaque" id="plaque">
-    <p class="plaque-clock" id="clock" aria-hidden="true"></p>
+<a class="skip" href="#main">Skip to content</a>
+<div class="home">
+  <header class="home-bar">
+    <nav aria-label="Site">
+      <a href="/tech/projects">Projects</a>
+      <a href="/tech/writing">Writing</a>
+      <a href="/tech/about">About</a>
+    </nav>
     <div class="plaque-chrome">
       <!-- Identity chip slot. identity-chip.js swaps the wrap for the /auth/me
            fragment; until then (or without JS) this is a working Sign in link. -->
       <div class="identity-chip-wrap">
         <a class="identity-chip" href="/login?next=/" data-state="loading">Sign in</a>
       </div>
-      <button class="theme-toggle" id="toggle" type="button" aria-label="Toggle theme">
-        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-        </svg>
-        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        </svg>
+      <button class="theme-toggle" id="toggle" type="button" aria-label="Dark theme" title="Switch theme">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor" /></svg>
       </button>
     </div>
+  </header>
 
-    <h1 class="plaque-wordmark" id="wordmark">
-      <span class="plaque-wordmark__line"><span class="plaque-wordmark__letter">L</span><span class="plaque-wordmark__letter">u</span><span class="plaque-wordmark__letter">c</span><span class="plaque-wordmark__letter">a</span><span class="plaque-wordmark__letter">s</span></span>
-      <span class="plaque-wordmark__line"><span class="plaque-wordmark__letter">R</span><span class="plaque-wordmark__letter">e</span><span class="plaque-wordmark__letter">e</span><span class="plaque-wordmark__letter">d</span></span>
+  <main id="main" tabindex="-1">
+    <h1 class="home-name" id="name">
+      <span class="sr-only">Lucas Reed</span>
+      <span aria-hidden="true"><span class="home-name__word"><i class="l-L">L</i><i class="l-u">u</i><i class="l-c">c</i><i class="l-a">a</i><i class="l-s">s</i></span><span class="home-name__word"><i class="l-R">R</i><i class="l-e">e</i><i class="l-e">e</i><i class="l-d">d</i></span></span>
     </h1>
 
-    <!-- Curated shortlist: at most four links. Keep all sites in the full index below. -->
-    <nav class="plaque-section-line" aria-label="Sections" id="sections">
-      <a class="plaque-section" href="/tech/" data-meta="/tech · software engineering, systems, writing.">/tech</a>
-      <span class="plaque-section-sep" aria-hidden="true">·</span>
-      <a class="plaque-section" href="https://farmcore.farm/" data-meta="/farmcore · farm data, decisions, and a live demo.">/farmcore</a>
-      <span class="plaque-section-sep" aria-hidden="true">·</span>
-      <a class="plaque-section" href="/news/" data-meta="/news · daily briefs.">/news</a>
-      <span class="plaque-section-sep" aria-hidden="true">·</span>
-      <a class="plaque-section" href="https://hereloop.lucasreed.me/" data-meta="/hereloop · a small local tool.">/hereloop</a>
-    </nav>
-
-    <div class="plaque-meta" aria-live="polite">
-      <p class="plaque-meta__text" id="meta"></p>
-    </div>
-
-    <p class="plaque-copy">Software engineer in Brussels. A personal index of small sites — web apps, infrastructure, daily briefs.</p>
-
-    <footer class="plaque-colophon">
-      <a href="mailto:hi@lucasreed.me">hi@lucasreed.me</a>
-      <span class="plaque-colophon__sep" aria-hidden="true">·</span>
-      <a href="https://github.com/LucasGeno" rel="me">GitHub</a>
-      <span class="plaque-colophon__sep" aria-hidden="true">·</span>
-      <a href="/tech/feed.xml">RSS</a>
-    </footer>
-
-    <a class="plaque-hint" id="hint" href="#about" aria-label="Scroll down to about">↓</a>
-  </section>
-
-  <section class="umbrella-section umbrella-about" id="about" aria-labelledby="about-title" data-reveal>
-    <div class="umbrella-section__inner">
-      <h2 class="umbrella-eyebrow" id="about-title">The curator</h2>
-      <div class="umbrella-about__body">
-        <figure class="umbrella-figure">
-          <div class="umbrella-figure__frame">
-            <canvas class="stipple-portrait" aria-hidden="true" data-portrait-src="portrait.png"></canvas>
-          </div>
-          <span class="sr-only">Stippled portrait of Lucas Reed</span>
-          <figcaption>Fig. 01 · touch to disturb</figcaption>
-        </figure>
-        <div class="umbrella-about__text">
-          <p class="umbrella-lede">Lucas Reed · Software Engineer, Brussels.</p>
-          <p class="umbrella-body">Days, I build data pipelines and internal tools for a Belgian bicycle retailer. Evenings go to full-stack web apps, small infrastructure, and a household of software agents learning to do my chores. So far, mostly they listen.</p>
-          <dl class="umbrella-dl">
-            <div class="umbrella-dl__row">
-              <dt>Location</dt>
-              <dd>Brussels, Belgium</dd>
-            </div>
-            <div class="umbrella-dl__row">
-              <dt>Role</dt>
-              <dd>Software Engineer</dd>
-            </div>
-            <div class="umbrella-dl__row">
-              <dt>Selected work</dt>
-              <dd><a href="/tech/projects/lucien-importer">Odoo supplier imports</a> · <a href="/tech/projects/farmcore">FarmCore</a></dd>
-            </div>
-            <div class="umbrella-dl__row umbrella-dl__row--last">
-              <dt>Elsewhere</dt>
-              <dd><a href="https://github.com/LucasGeno" rel="me">GitHub</a> · <a href="https://linkedin.com/in/lucas-reed-516207210" rel="me">LinkedIn</a> · <a href="/tech/feed.xml">RSS</a></dd>
-            </div>
-          </dl>
-          <p class="umbrella-more"><a href="/tech/about">the longer version → /tech/about</a></p>
-        </div>
+    <div class="home-grid">
+      <div class="home-intro">
+        <p>I’m a software engineer in Brussels. By day I build data pipelines and internal tools at Lucien, a Belgian bike retailer. After hours I make web apps of my own.</p>
+        <ul class="home-contact" aria-label="Contact">
+          <li><a href="mailto:hi@lucasreed.me">hi@lucasreed.me</a></li>
+          <li><a href="https://github.com/LucasGeno" rel="me">GitHub</a></li>
+          <li><a href="https://linkedin.com/in/lucas-reed-516207210" rel="me">LinkedIn</a></li>
+        </ul>
       </div>
-    </div>
-  </section>
 
-  <section class="umbrella-section umbrella-index" id="index" aria-labelledby="index-title" data-reveal>
-    <div class="umbrella-section__inner">
-      <h2 class="umbrella-eyebrow" id="index-title">The index</h2>
-      <ol class="umbrella-index__list">
-        <li>
-          <a href="/tech/">
-            <span class="umbrella-index__num" aria-hidden="true">01</span>
-            <span class="umbrella-index__name">/tech</span>
-            <span class="umbrella-index__desc">software engineering, systems, writing.</span>
-          </a>
-        </li>
-        <li>
-          <a href="https://farmcore.farm/">
-            <span class="umbrella-index__num" aria-hidden="true">02</span>
-            <span class="umbrella-index__name">/farmcore</span>
-            <span class="umbrella-index__desc">farm data, decisions, and a live demo.</span>
-          </a>
-        </li>
-        <li>
-          <a href="/news/">
-            <span class="umbrella-index__num" aria-hidden="true">03</span>
-            <span class="umbrella-index__name">/news</span>
-            <span class="umbrella-index__desc">daily briefs.</span>
-          </a>
-        </li>
-        <li>
-          <a href="https://hereloop.lucasreed.me/">
-            <span class="umbrella-index__num" aria-hidden="true">04</span>
-            <span class="umbrella-index__name">/hereloop</span>
-            <span class="umbrella-index__desc">a small local tool.</span>
-          </a>
-        </li>
-        <li>
-          <a href="/chromacut/">
-            <span class="umbrella-index__num" aria-hidden="true">05</span>
-            <span class="umbrella-index__name">/chromacut</span>
-            <span class="umbrella-index__desc">clean transparent sprites from chroma-key art.</span>
-          </a>
-        </li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="umbrella-section umbrella-contact" id="contact" aria-labelledby="contact-title" data-reveal>
-    <div class="umbrella-section__inner">
-      <h2 class="umbrella-eyebrow" id="contact-title">Reach me</h2>
-      <div class="umbrella-contact__body">
-        <ul class="umbrella-contact__list">
+      <section class="home-work" id="work" aria-labelledby="work-title">
+        <h2 id="work-title">Things I’ve built</h2>
+        <ul>
           <li>
-            <span class="umbrella-contact__num" aria-hidden="true">01</span>
-            <a href="mailto:hi@lucasreed.me">hi@lucasreed.me</a>
+            <h3><a href="https://farmcore.farm/">When to spray a vineyard</a></h3>
+            <p><b>FarmCore</b> tells a vine grower when to spray, and logs it. Built in three days at the EU Agri-Hackathon 2026 with Vasiliki Tsipi and Matteo Passeri. Open source. <a href="/tech/projects/farmcore">Read how it works</a>.</p>
           </li>
           <li>
-            <span class="umbrella-contact__num" aria-hidden="true">02</span>
-            <a href="https://github.com/LucasGeno" rel="me">GitHub</a>
+            <h3><a href="/tech/projects/lucien-importer">Supplier data for bike shops</a></h3>
+            <p>At Lucien, each supplier shares product data its own way, through an API or a spreadsheet. My <b>importer</b> loads it into Odoo, the system the shops run on, and sends only what changed.</p>
           </li>
           <li>
-            <span class="umbrella-contact__num" aria-hidden="true">03</span>
-            <a href="https://linkedin.com/in/lucas-reed-516207210" rel="me">LinkedIn</a>
+            <h3><a href="/tech/projects/lucien-po-automation">Order baskets that fill themselves</a></h3>
+            <p>Also at Lucien. The <b>purchase-order autopilot</b> checks draft orders against suppliers’ prices and stock, then fills the basket. A buyer only has to check and confirm.</p>
           </li>
           <li>
-            <span class="umbrella-contact__num" aria-hidden="true">04</span>
-            <a href="/tech/feed.xml">RSS</a>
+            <h3><a href="/news/">A daily tech and science brief</a></h3>
+            <p>An AI drafts <b>The Ledger</b> each morning, and may only cite pages it actually fetched.</p>
+          </li>
+          <li>
+            <h3><a href="https://hereloop.lucasreed.me/">Where to take unwanted things</a></h3>
+            <p>Tell <b>hereloop</b> what you want rid of and it says where that can go, with the official source. An early prototype, for Brussels.</p>
+          </li>
+          <li>
+            <h3><a href="/chromacut/">Clean cutouts for pixel art</a></h3>
+            <p><b>chromacut</b> takes the green background out of AI-generated pixel art and leaves a transparent PNG. Open source.</p>
           </li>
         </ul>
-        <p class="umbrella-colophon">lucasreed.me · a personal index · MMXXVI</p>
-      </div>
-    </div>
-  </section>
-</main>
+        <p class="home-work__all"><a href="/tech/projects">See all projects</a></p>
+      </section>
 
-<script type="module" src="js/app.js"></script>
-<script src="js/stipple-portrait.js"></script>
+      <div class="home-face" role="img" aria-label="Portrait of Lucas Reed, drawn in dots"></div>
+
+      <section class="home-about" id="about" aria-labelledby="about-title">
+        <h2 class="sr-only" id="about-title">About me</h2>
+        <p>At home I run a server with about 50 services, and AI agents that help look after it. They can look, suggest and draft, and anything that matters waits for my yes. So far, mostly they listen.</p>
+        <p>I studied bioinformatics and systems biology in Amsterdam, where my thesis tracked bacteria through microscope videos. These days I write Python, TypeScript, SQL and Bash.</p>
+        <p>I mostly want tools that keep working when I’m not watching.</p>
+        <p><a href="/tech/about">More about me</a>, or follow my writing <a href="/tech/feed.xml">by RSS</a>.</p>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script type="module" src="js/home.js"></script>
 <script src="/static/_shared/identity-chip.js?v=2" defer></script>
 </body>
 </html>

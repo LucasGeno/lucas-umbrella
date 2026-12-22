@@ -1,20 +1,20 @@
 # CLAUDE.md — lucas-umbrella
 
-Static umbrella landing served at `lucasreed.me/` — the Plaque hero (massive
-wordmark, cursor gravity, stipple portrait) with About / Index / Contact
-museum-label sections scrolling below. Hand-written HTML/CSS/JS. **No build
+Static umbrella landing served at `lucasreed.me/` — the name across
+the page in letters that thin out near the pointer, one sentence about Lucas,
+contact links, six projects in plain words and a portrait in dots. Hand-written HTML/CSS/JS. **No build
 step, no package.json, no dependencies.**
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `index.html` | the whole page — plaque, section nav, index list, colophon |
+| `index.html` | the whole landing page |
 | `404.html` / `403.html` / `500.html` | plaque-styled error pages; the wordmark is the status digits |
-| `css/tokens.css` | design tokens (light + dark) |
-| `css/room1.css` | all page styling |
-| `js/app.js` | theme toggle, cursor gravity, entrance stagger, clock, touch response |
-| `js/stipple-portrait.js` | canvas stipple render of `portrait.png` |
+| `css/tokens.css` | fonts, spacing and the old paper palette; every page loads it |
+| `css/home.css`, `js/home.js` | the landing page: its palette, layout, theme button and wordmark |
+| `css/portrait-{light,dark}.svg` | the dotted portrait, one per theme, used as CSS masks; rebuilt from `portrait.png` by `build-portrait.py` |
+| `css/room1.css`, `js/app.js`, `js/reveal.mjs` | the Plaque look, now only on the error pages |
 | `fonts/` | RobotoFlex + InterTight variable fonts (Latin WOFF2 subsets, `build-fonts.sh`), loaded via `@font-face` and preloaded |
 
 ## Local preview
@@ -50,17 +50,21 @@ and the explicit publish step.
 
 ## Gotchas
 
-- Hero links under the wordmark are a curated shortlist of **at most four**.
-  The full index lists every site. Use the same lowercase slash-prefixed label
-  and destination in both places, including external sites (e.g. `/farmcore`).
-  `test_index_links.mjs` checks the cap and consistency. Adding a site to the
-  full index does not require adding it to the hero.
+- The landing page lists a curated six projects; `/tech/projects` is the full
+  list. Each title says what the thing does and is the link, and the product's
+  name sits in bold in the text. `test_index_links.mjs` pins names and targets.
+- Facts on the landing page must match what `/tech` publishes.
+- Caddy serves only `/css`, `/js`, `/fonts`, `/favicon.svg` and `/portrait.png`
+  from this repo, so new assets go in one of those folders.
+- `home.css` re-inks the `--plaque-*` tokens, which also colours the identity
+  chip. It must load after `identity-chip.css`, and must not style inside
+  `.identity-popover`.
 
 - `/static/_shared/identity-chip.{css,js}` come from the platform's FastAPI
   admin app, not this repo, and 404 under a local static server. Every plaque
   page (`/` and the error pages) ships the chip slot in `.plaque-chrome`, left
   of the toggle: a real `<a href="/login?next=/" data-state="loading">Sign in</a>`
-  styled by `room1.css` like the toggle, so it works without JS and locally.
+  styled by `home.css` or `room1.css`, so it works without JS and locally.
   The hydrator swaps the wrap for the `/auth/me` fragment; `tokens.css` maps
   `--paper`/`--ink`/`--line`/`--muted` for the shared chip styles.
   `test_chip_slot.mjs` pins the placeholder markup.

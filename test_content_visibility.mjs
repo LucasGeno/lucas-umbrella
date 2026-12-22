@@ -16,6 +16,7 @@ for (const selector of [".plaque-section-line", ".plaque-copy", ".plaque-colopho
 for (const file of ["index.html", "403.html", "404.html", "500.html"]) {
   const html = readFileSync(file, "utf8");
   assert.doesNotMatch(html, /data-(?:mounted|revealed)="false"/, `${file} must not opt into hiding in static HTML`);
+  if (file === "index.html") continue; // its links are pinned in test_index_links.mjs
   assert.match(html, /class="plaque-colophon"[\s\S]*?<a /, `${file} retains recovery/navigation links`);
 }
 
