@@ -73,8 +73,10 @@ and the explicit publish step.
 - Bands have minimum heights, never fixed ones: they clip, so text that grows would
   be cut. After a layout change, look at 768, 1024 and 1440 with the text spacing of
   WCAG 1.4.12 (line height 1.5, letters 0.12em, words 0.16em).
-- `RETOUCH` in `build-portrait.py` sets eyes and mouth by hand, because they are only
-  a few dots high. Look at the back cover and the masthead in both themes after a rebuild.
+- `portrait.png` is Lucas's photo with the wall cut away. Never draw or correct his
+  features by hand: he rejected a version with painted eyes and mouth. For a better
+  likeness change the tone settings in `build-portrait.py` or start from a better photo,
+  then compare the back cover and the masthead with the photo in both themes.
 - `print.js` first checks that the browser gives back what a canvas holds. Privacy
   modes that falsify it get the page without pictures.
 - Printing dots is the slow part. Bands take turns at 24 prints a second at most;
