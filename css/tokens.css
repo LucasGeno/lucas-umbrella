@@ -22,8 +22,7 @@ html, body { margin: 0; padding: 0; overflow-x: clip; }
   font-display: swap;
 }
 
-:root,
-:root[data-theme="light"] {
+:root {
   color-scheme: light;
   --plaque-paper: #f4f5f7;
   --plaque-paper-2: #e6e8ed;
@@ -32,18 +31,25 @@ html, body { margin: 0; padding: 0; overflow-x: clip; }
   --plaque-ink-3: #555a68;
   --plaque-line: #b9bfd6;
   --home-blue: #1f37b4;
+  --home-band: #1f37b4;     /* blue bands and the wordmark, which stands on one */
+  --home-band-ink: #f4f5f7; /* text and dots on a band */
   --home-portrait: url("portrait-light.svg");
 }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --plaque-paper: #0f1a5e;
-  --plaque-paper-2: #17236e;
-  --plaque-ink: #f1f3fb;
-  --plaque-ink-2: #d5daf2;
-  --plaque-ink-3: #b0b9e6;
-  --plaque-line: #5a69bd;
-  --home-blue: #c6d0ff;
-  --home-portrait: url("portrait-dark.svg");
+/* Screens only: paper prints light whatever the theme. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --plaque-paper: #0f1a5e;
+    --plaque-paper-2: #17236e;
+    --plaque-ink: #f1f3fb;
+    --plaque-ink-2: #d5daf2;
+    --plaque-ink-3: #b0b9e6;
+    --plaque-line: #5a69bd;
+    --home-blue: #c6d0ff;
+    --home-band: #4460e8;     /* 3.1:1 on the paper, so the wordmark still reads */
+    --home-band-ink: #f1f3fb; /* 4.6:1 on the band */
+    --home-portrait: url("portrait-dark.svg");
+  }
 }
 :root {
   --plaque-font-wordmark: "Roboto Flex", system-ui, sans-serif;
@@ -65,7 +71,6 @@ html, body { margin: 0; padding: 0; overflow-x: clip; }
   --plaque-s-8: 64px;
 
   --home-gutter: clamp(20px, 2.8vw, 48px);
-  --home-gap: clamp(32px, 4vw, 72px);
   --home-fast: 150ms ease-out;
 }
 /* Visually hidden but exposed to assistive tech. */

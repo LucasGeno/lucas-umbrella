@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" class="no-pictures" data-theme="light">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -74,10 +74,13 @@
     document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
+<!-- Room for the pictures, unless js/landing.js cannot load or cannot print them. -->
+<script>document.documentElement.classList.remove("no-pictures");</script>
 
 <link rel="stylesheet" href="css/tokens.css" />
 <link rel="stylesheet" href="/static/_shared/identity-chip.css?v=2" />
 <link rel="stylesheet" href="css/home.css" />
+<link rel="stylesheet" href="css/landing.css" />
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -101,71 +104,128 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <h1 class="home-name" id="name">
-      <span class="sr-only">Lucas Reed</span>
-      <span aria-hidden="true"><span class="home-name__word"><i class="l-L">L</i><i class="l-u">u</i><i class="l-c">c</i><i class="l-a">a</i><i class="l-s">s</i></span><span class="home-name__word"><i class="l-R">R</i><i class="l-e">e</i><i class="l-e">e</i><i class="l-d">d</i></span></span>
-    </h1>
-
-    <div class="home-grid">
-      <div class="home-intro">
+    <div class="mast">
+      <h1 class="home-name" id="name">
+        <span class="sr-only">Lucas Reed</span>
+        <span aria-hidden="true"><span class="home-name__word"><i class="l-L">L</i><i class="l-u">u</i><i class="l-c">c</i><i class="l-a">a</i><i class="l-s">s</i></span><span class="home-name__word"><i class="l-R">R</i><i class="l-e">e</i><i class="l-e">e</i><i class="l-d">d</i></span></span>
+      </h1>
+      <div class="intro">
         <p>I’m a software engineer in Brussels. By day I build data pipelines and internal tools at Lucien, a Belgian bike retailer. After hours I make web apps of my own.</p>
-        <ul class="home-contact" aria-label="Contact">
+        <ul class="links" aria-label="Contact">
           <li><a href="mailto:hi@lucasreed.me">hi@lucasreed.me</a></li>
           <li><a href="https://github.com/LucasGeno" rel="me">GitHub</a></li>
           <li><a href="https://linkedin.com/in/lucas-reed-516207210" rel="me">LinkedIn</a></li>
         </ul>
       </div>
-
-      <section class="home-work" id="work" aria-labelledby="work-title">
-        <h2 id="work-title">Things I’ve built</h2>
-        <ul>
-          <li data-picture="farmcore">
-            <h3><a href="https://farmcore.farm/">When to spray a vineyard</a></h3>
-            <p><b>FarmCore</b> tells a vine grower when to spray, and logs it. Built in three days at the EU Agri-Hackathon 2026 with Vasiliki Tsipi and Matteo Passeri. Open source. <a href="/tech/projects/farmcore">Read how it works</a>.</p>
-          </li>
-          <li data-picture="aslocals">
-            <h3><a href="https://aslocals.app/">Stay in a local’s home</a></h3>
-            <p><b>AsLocals</b> finds travellers a room with someone who lives there. Pick a place and dates, read about the host, and ask to stay. The host has 48 hours to answer. I build the web app, now in its pilot.</p>
-          </li>
-          <li data-picture="importer">
-            <h3><a href="/tech/projects/lucien-importer">Supplier data for bike shops</a></h3>
-            <p>At Lucien, each supplier shares product data its own way, through an API or a spreadsheet. My <b>importer</b> loads it into Odoo, the system the shops run on, and sends only what changed.</p>
-          </li>
-          <li data-picture="autopilot">
-            <h3><a href="/tech/projects/lucien-po-automation">Order baskets that fill themselves</a></h3>
-            <p>Also at Lucien. The <b>purchase-order autopilot</b> checks draft orders against suppliers’ prices and stock, then fills the basket. A buyer only has to check and confirm.</p>
-          </li>
-          <li data-picture="ledger">
-            <h3><a href="/news/">A daily tech and science brief</a></h3>
-            <p>An AI drafts <b>The Ledger</b> each morning, and may only cite pages it actually fetched.</p>
-          </li>
-          <li data-picture="hereloop">
-            <h3><a href="https://hereloop.lucasreed.me/">Where to take unwanted things</a></h3>
-            <p>Tell <b>hereloop</b> what you want rid of and it says where that can go, with the official source. An early prototype, for Brussels.</p>
-          </li>
-        </ul>
-        <p class="home-work__all"><a href="/tech/projects">See all projects</a></p>
-      </section>
-
-      <div class="home-portrait">
-        <div class="home-face" id="face" role="img" aria-label="Portrait of Lucas Reed, drawn in dots"></div>
-      </div>
-
-      <section class="home-about" id="about" aria-labelledby="about-title">
-        <h2 class="sr-only" id="about-title">About me</h2>
-        <p class="home-about__lead">At home I run a server with about 50 services, and AI agents that help look after it. They can look, suggest and draft, and anything that matters waits for my yes. So far, mostly they listen.</p>
-        <div class="home-about__rest">
-          <p>I studied bioinformatics and systems biology in Amsterdam, where my thesis tracked bacteria through microscope videos. These days I write Python, TypeScript, SQL and Bash.</p>
-          <p>I mostly want tools that keep working when I’m not watching.</p>
-          <p><a href="/tech/about">More about me</a>, or follow my writing <a href="/tech/feed.xml">by RSS</a>.</p>
-        </div>
-        <p class="home-end">Email is the best way to reach me: <a href="mailto:hi@lucasreed.me">hi@lucasreed.me</a></p>
-      </section>
+      <div class="bust" role="img" aria-label="Portrait of Lucas Reed, drawn in dots"></div>
     </div>
+
+    <h2 class="sr-only">Things I’ve built</h2>
+
+    <section class="band flip band--farmcore" aria-labelledby="farmcore">
+      <div class="art" data-picture="farmcore" aria-hidden="true"></div>
+      <div class="say">
+        <p class="who"><b>FarmCore</b> <span>Open source, with a live demo</span></p>
+        <h3 id="farmcore"><a href="https://farmcore.farm/">When to spray a vineyard</a></h3>
+        <p>It tells a vine grower when to spray, and logs it. Built in three days at the EU Agri-Hackathon 2026 with Vasiliki Tsipi and Matteo Passeri.</p>
+        <p class="say__more"><a href="/tech/projects/farmcore">Read how it works</a> <a href="https://agri.lucasreed.me/">Try the demo</a></p>
+      </div>
+    </section>
+
+    <section class="band band--aslocals" aria-labelledby="aslocals">
+      <div class="art" data-picture="aslocals" aria-hidden="true"></div>
+      <div class="say">
+        <p class="who"><b>AsLocals</b> <span>In its pilot</span></p>
+        <h3 id="aslocals"><a href="https://aslocals.app/">Stay in a local’s home</a></h3>
+        <p>It finds travellers a room with someone who lives there. Pick a place and dates, read about the host, and ask to stay. The host has 48 hours to answer. I build the web app.</p>
+      </div>
+    </section>
+
+    <section class="band flip band--importer" aria-labelledby="importer">
+      <div class="art" data-picture="importer" aria-hidden="true"></div>
+      <div class="say">
+        <p class="who"><b>Supplier data importer</b> <span>My day job, at Lucien</span></p>
+        <h3 id="importer"><a href="/tech/projects/lucien-importer">Supplier data for bike shops</a></h3>
+        <p>Each supplier shares product data its own way, through an API or a spreadsheet. My importer loads it into Odoo, the system the shops run on, and sends only what changed.</p>
+      </div>
+    </section>
+
+    <!-- One sheet of dots for three projects: js/landing.js rearranges it into the
+         one being read, pointed at or tabbed to. -->
+    <section class="more" aria-labelledby="more">
+      <div class="more__strip">
+        <h2 id="more">More things I’ve built</h2>
+        <div class="sheet" aria-hidden="true"></div>
+      </div>
+      <ul>
+        <li data-picture="autopilot">
+          <h3><a href="/tech/projects/lucien-po-automation">Order baskets that fill themselves</a></h3>
+          <p>Also at Lucien. The <b>purchase-order autopilot</b> checks draft orders against suppliers’ prices and stock, then fills the basket. A buyer only has to check and confirm.</p>
+        </li>
+        <li data-picture="ledger">
+          <h3><a href="/news/">A daily tech and science brief</a></h3>
+          <p>An AI drafts <b>The Ledger</b> each morning, and may only cite pages it actually fetched.</p>
+        </li>
+        <li data-picture="hereloop">
+          <h3><a href="https://hereloop.lucasreed.me/">Where to take unwanted things</a></h3>
+          <p>Tell <b>hereloop</b> what you want rid of and it says where that can go, with the official source. An early prototype, for Brussels.</p>
+        </li>
+      </ul>
+      <p class="all"><a href="/tech/projects">See all projects</a></p>
+    </section>
+
+    <section class="writing" aria-labelledby="writing">
+      <h2 id="writing">Latest writing</h2>
+      <ul>
+        <li>
+          <h3><a href="/tech/writing/physical-and-virtual-upgrades">Physical and virtual upgrades</a></h3>
+          <time datetime="2026-11-10">10 November 2026</time>
+        </li>
+        <li>
+          <h3><a href="/tech/writing/fewer-parts-faster-tests">Fewer parts, faster tests</a></h3>
+          <time datetime="2026-10-27">27 October 2026</time>
+        </li>
+        <li>
+          <h3><a href="/tech/writing/farmcore-hackathon">Three days at the EU Agri-Hackathon</a></h3>
+          <time datetime="2026-10-18">18 October 2026</time>
+        </li>
+      </ul>
+      <p class="all"><a href="/tech/writing">All posts</a> <a href="/tech/feed.xml">RSS</a></p>
+    </section>
+
+    <section class="band flip band--cover" aria-labelledby="hello">
+      <div class="cover-face" aria-hidden="true"></div>
+      <div class="say">
+        <h2 id="hello">Email is the best way to reach me</h2>
+        <p class="mail"><a href="mailto:hi@lucasreed.me">hi@lucasreed.me</a></p>
+        <ul class="links" aria-label="Elsewhere">
+          <li><a href="https://github.com/LucasGeno" rel="me">GitHub</a></li>
+          <li><a href="https://linkedin.com/in/lucas-reed-516207210" rel="me">LinkedIn</a></li>
+          <li><a href="/tech/about">More about me</a></li>
+        </ul>
+        <div class="about">
+          <p>At home I run a server with about 50 services, and AI agents that help look after it. They can look, suggest and draft, and anything that matters waits for my yes. So far, mostly they listen.</p>
+          <p>I studied bioinformatics and systems biology in Amsterdam, and these days I write Python, TypeScript, SQL and Bash.</p>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="foot">
+    <p>© 2026 Lucas Reed, Brussels</p>
+    <nav aria-label="Footer">
+      <a href="/tech/projects">Projects</a>
+      <a href="/tech/writing">Writing</a>
+      <a href="/tech/about">About</a>
+      <a href="/tech/now">Now</a>
+      <a href="/news/">The Ledger</a>
+      <a href="/tech/feed.xml">RSS</a>
+    </nav>
+  </footer>
 </div>
 
 <script type="module" src="js/home.js"></script>
+<script type="module" src="js/landing.js" onerror="document.documentElement.classList.add('no-pictures')"></script>
 <script src="/static/_shared/identity-chip.js?v=2" defer></script>
 </body>
 </html>

@@ -1,8 +1,7 @@
 // Behaviour shared by the landing page and the error pages: the theme button and
-// the wordmark. The landing page also gets its pictures. Every page works without it.
+// the wordmark. The landing page's pictures are in landing.js. Every page works without it.
 const root = document.documentElement;
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-let redraw = () => {}, repoint = () => {};
 
 // ---- theme: the device's, until a press of the button saves a choice under
 // "theme", the key /tech, /news and the admin app share ----
@@ -12,10 +11,11 @@ const showTheme = () => {
   toggle.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
   themeColor.content = getComputedStyle(root).getPropertyValue("--plaque-paper").trim();
 };
+const recolour = () => document.dispatchEvent(new Event("recolour")); // landing.js prints again
 const wear = (theme) => {
   root.dataset.theme = theme;
   showTheme();
-  redraw();
+  recolour();
 };
 let chosen = false; // for when the choice cannot be saved
 const flip = () => {
@@ -28,7 +28,7 @@ const device = matchMedia("(prefers-color-scheme: dark)");
 device.addEventListener("change", () => {
   try { chosen ||= /^(dark|light)$/.test(localStorage.getItem("theme")); } catch (e) {}
   if (!chosen) wear(device.matches ? "dark" : "light");
-  else redraw(); // forced colours follow the device whatever was chosen
+  else recolour(); // forced colours follow the device whatever was chosen
 });
 // The new paper spreads from the button. A press during that waits for it to end:
 // interrupting a transition crashed the renderer in a Chrome 159 test build.
@@ -50,7 +50,6 @@ toggle.addEventListener("click", () => {
     change = null;
     if (pressedAgain) flip();
     pressedAgain = false;
-    repoint();
   });
   change.ready.then(() => root.animate(
     { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
@@ -65,92 +64,6 @@ addEventListener("pageshow", (e) => {
   if ((theme === "dark" || theme === "light") && theme !== root.dataset.theme) wear(theme);
 });
 showTheme();
-
-// ---- pictures: each project carries one in dots, and it plays when asked ----
-// Pointing at a project or tabbing to it plays its picture. Without a mouse, the
-// one nearest the middle of the screen plays once when scrolling stops.
-const projects = [...document.querySelectorAll("[data-picture]")];
-if (projects.length) import("./dots.js").then(({ picture }) => {
-  const POINTED = 3; // loops, so a parked pointer does not play for ever
-  const pictures = new Map(projects.map((item) => {
-    const canvas = document.createElement("canvas");
-    canvas.className = "home-stamp";
-    canvas.setAttribute("aria-hidden", "true");
-    item.append(canvas);
-    return [item, picture(canvas, item.dataset.picture)];
-  }));
-  const each = (what) => { for (const p of pictures.values()) p[what](); };
-  redraw = () => each("refresh");
-  // Prints the first time too, and again when the layout changes the size.
-  const sizes = new ResizeObserver((entries) => {
-    for (const { target } of entries) pictures.get(target.parentElement).refresh();
-  });
-  for (const item of projects) sizes.observe(item.lastElementChild);
-  // Zoom, or a window moved to another screen, changes how sharp a print must be.
-  const watch = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => { redraw(); watch(); }, { once: true });
-  watch();
-  // With forced colours the ink is the system's, and it can change while the page is open.
-  matchMedia("(forced-colors: active)").addEventListener("change", () => redraw());
-
-  const play = (item, loops) => {
-    for (const [other, p] of pictures) if (other !== item) p.stop(!!item);
-    if (item && !still.matches) pictures.get(item).play(loops);
-  };
-
-  let pointer = null, over = null, shown = null, timer = 0;
-  const project = () => {
-    const pointed = pointer && document.elementFromPoint(pointer.x, pointer.y)?.closest("[data-picture]");
-    return pointed || document.activeElement.closest("[data-picture]:has(:focus-visible)");
-  };
-  // Waiting a little means crossing the list on the way elsewhere plays nothing.
-  const aim = (ms) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      const item = project();
-      if (item === shown) return;
-      shown = item;
-      play(item, POINTED);
-    }, ms);
-  };
-  document.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse" || (pointer?.x === e.clientX && pointer.y === e.clientY)) return;
-    pointer = { x: e.clientX, y: e.clientY };
-    const item = e.target.closest?.("[data-picture]") ?? null;
-    if (item === over) return;
-    over = item;
-    aim(item ? 90 : 220);
-  }, { passive: true });
-  root.addEventListener("pointerleave", () => { pointer = over = null; aim(220); });
-  document.addEventListener("focusin", (e) => {
-    if (e.target.matches(":focus-visible")) { pointer = over = null; aim(0); }
-  });
-  document.addEventListener("focusout", () => aim(220));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { clearTimeout(timer); each("halt"); } });
-  still.addEventListener("change", () => each("halt"));
-
-  // Projects passing under a resting pointer play only once the page stops.
-  // The same goes for a project reached while the theme was still spreading.
-  repoint = () => { if (pointer) { over = undefined; aim(160); } };
-  const touch = matchMedia("(hover: none)");
-  let rested = 0, middle = null;
-  const settle = () => {
-    if (!touch.matches || pointer) return;
-    const off = (item) => {
-      const box = item.lastElementChild.getBoundingClientRect();
-      return Math.abs(box.top + box.height / 2 - innerHeight / 2);
-    };
-    const nearest = projects.reduce((a, b) => (off(b) < off(a) ? b : a));
-    const item = off(nearest) < innerHeight * 0.4 ? nearest : null;
-    if (item === middle) return;
-    middle = item;
-    play(item, 1);
-  };
-  document.addEventListener("scroll", () => {
-    repoint();
-    clearTimeout(rested);
-    rested = setTimeout(settle, 180);
-  }, { passive: true });
-}).catch(() => {}); // the page is whole without its pictures
 
 // ---- wordmark: letters near the pointer go thin and spring back ----
 const REST = 760, THIN = 130, STIFFNESS = 150, DAMPING = 11;

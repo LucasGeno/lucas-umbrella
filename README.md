@@ -1,7 +1,7 @@
 # lucas-umbrella
 
 Static umbrella landing at `https://lucasreed.me/` — who Lucas is, how to
-reach him and six projects. The 403, 404 and 500 pages share
+reach him, six projects and his latest writing. The 403, 404 and 500 pages share
 its look.
 
 The platform's Caddy reverse proxy serves `/srv/umbrella/` at exact-match `/`,
@@ -25,7 +25,11 @@ python3 -m http.server 8080
 
 Edit any file under `css/`, `js/`, or `index.html` and refresh. The variable
 fonts under `fonts/` are Latin WOFF2 subsets loaded via `@font-face`; a new
-width, weight or alphabet needs a rebuild with `build-fonts.sh`.
+width, weight or alphabet needs a rebuild with `build-fonts.sh`. The dotted portrait
+in `css/` is rebuilt from `portrait.png` with `build-portrait.py`.
+
+Tests are plain scripts: `for t in test_*.mjs; do node "$t" || break; done`. The look
+is described in [DESIGN.md](DESIGN.md).
 
 ## Architecture
 

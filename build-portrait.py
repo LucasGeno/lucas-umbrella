@@ -2,63 +2,77 @@
 
 Usage: uv run --with pillow==11.3.0 build-portrait.py
 
-The page uses the SVGs as masks, so the dots take the theme's ink. Light paper
-prints the shadows; dark paper prints the highlights, so neither is a negative.
-FIGURE and SOLID are traced to this photo: FIGURE drops the wall behind Lucas,
-SOLID fills the blown-out highlights inside him with white. A new photo needs
-both redrawn, or a clean cut-out.
+portrait.png is the photo of Lucas with the wall cut away. Every dot takes its size
+from the photo: nothing is drawn or corrected by hand, so the likeness is the photo's.
+The page uses the SVGs as masks, so the dots take whatever ink is around them.
+"light" is for blue ink on light paper and prints the shadows; "dark" is for pale
+ink on blue and prints the lights. Neither is a negative of the other.
 """
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageFilter
 
 ROOT = Path(__file__).parent
-CROP_X, CROP_Y, W, H = 48, 4, 420, 520
-COLS, LEVELS = 104, 9
-FIGURE = [(170, 60), (200, 20), (250, 8), (310, 16), (345, 50), (335, 110), (318, 150), (308, 175), (304, 222), (345, 248), (370, 270), (414, 298), (434, 340), (448, 400), (466, 607), (58, 607), (64, 470), (86, 340), (110, 302), (158, 260), (205, 226), (206, 192), (180, 170)]
-SOLID = [(203, 110), (225, 78), (262, 74), (298, 84), (304, 120), (302, 160), (290, 196), (302, 230), (345, 264), (366, 282), (400, 306), (420, 345), (434, 400), (448, 607), (72, 607), (78, 470), (98, 345), (118, 314), (164, 274), (212, 236), (212, 190), (200, 160)]
+CROP_X, CROP_Y, W, H = 64, 5, 560, 693  # the part of the photo that is printed, in its pixels
+COLS, LEVELS = 104, 9  # few enough that the dots show, as in the project pictures
+UNIT = 10  # units per dot in the SVG, so coordinates stay short integers
+ROW = 0.866
+TOP, FULL = 5.6, 5.9  # radius of the darkest dot; FULL is just over 10/sqrt(3), so solid areas close
+# brightness that prints darkest and lightest, curve, and how far local contrast is raised
+LIGHT, DARK = (0.10, 0.58, 0.8, 0.9), (0.16, 0.68, 1.1, 0.9)
+OUTLINE = 0.2  # least ink along the edge on light paper, so a pale sleeve keeps its shape
+COLLAR, CLOTH = 322, 0.34  # below the collar, light paper prints paler cloth too, or the shirt fades out
 
 
-def flatten() -> Image.Image:
-    photo = Image.open(ROOT / "portrait.png").convert("RGBA")
-    base = Image.new("RGBA", photo.size, (0, 0, 0, 0))
-    ImageDraw.Draw(base).polygon(SOLID, fill="white")
-    base.alpha_composite(photo)
-    figure = Image.new("L", photo.size, 0)
-    ImageDraw.Draw(figure).polygon(FIGURE, fill=255)
-    out = Image.new("RGBA", photo.size, (0, 0, 0, 0))
-    out.paste(base, mask=figure)
+def soft(photo: Image.Image, radius: float) -> Image.Image:
+    """The photo's brightness, blurred without the empty surroundings darkening its edge."""
+    alpha = photo.getchannel("A")
+    ink = ImageChops.multiply(photo.convert("L"), alpha)
+    a, g = (c.filter(ImageFilter.GaussianBlur(radius)) for c in (alpha, ink))
+    out = Image.new("L", photo.size, 255)
+    out.putdata([min(255, round(255 * v / c)) if c > 8 else 255 for v, c in zip(g.getdata(), a.getdata())])
     return out
 
 
-def dots(img: Image.Image, dark: bool) -> str:
+def dots(photo: Image.Image, dark: bool) -> str:
     pitch = W / COLS
-    unit = 10 / pitch  # ten units per dot, so coordinates stay short integers
-    top = 5.6  # radius of the darkest halftone dot
-    solid = 5.9  # just over 10/sqrt(3), so full-strength dots close the gaps
-    paths: list[list[str]] = [[] for _ in range(LEVELS + 1)]
-    row, y = 0, pitch / 2
-    while y < H:
-        x = pitch if row % 2 else pitch / 2
-        while x < W:
-            r, g, b, a = img.getpixel((round(x + CROP_X), min(img.height - 1, round(y + CROP_Y))))
-            if a >= 128:
-                lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255
-                area = lum**1.3 * 0.8 if dark else (1 - lum) ** 0.8
-                level = round(area**0.5 * LEVELS)
-                if level == LEVELS - 1:
-                    level = LEVELS  # near-solid cloth prints solid, not as pinholes
-                if level > 1:
-                    paths[level].append(f"M{x * unit:.0f} {y * unit:.0f}h0")
-            x += pitch
-        row, y = row + 1, y + pitch * 0.866
+    low, high, curve, contrast = DARK if dark else LIGHT
+    fine, wide = soft(photo, pitch * 0.35), soft(photo, 6)
+    alpha = photo.getchannel("A")
+    figure = alpha.filter(ImageFilter.MinFilter(3))  # leaves out the rim, which holds some wall
+    inside = alpha.filter(ImageFilter.MinFilter(9))
+    paths: dict[int, list[str]] = {}
+    pen: dict[int, tuple[int, int]] = {}
+    for row in range(int((H / pitch - 0.5) / ROW) + 1):
+        for col in range(COLS):
+            across, down = col + (1 if row % 2 else 0.5), row * ROW + 0.5
+            at = (min(photo.width - 1, round(across * pitch + CROP_X)), min(photo.height - 1, round(down * pitch + CROP_Y)))
+            if figure.getpixel(at) < 128:
+                continue
+            here = fine.getpixel(at) / 255
+            tone = here + contrast * (here - wide.getpixel(at) / 255)
+            top = high + (CLOTH if not dark and at[1] > COLLAR else 0)
+            tone = min(1.0, max(0.0, (tone - low) / (top - low))) ** curve
+            area = tone if dark else 1 - tone
+            if not dark and inside.getpixel(at) < 128:
+                area = max(area, OUTLINE)
+            size = round(area**0.5 * LEVELS)
+            if size >= LEVELS - 1:
+                size = LEVELS  # near-solid prints solid, not as pinholes
+            if size < 3:
+                continue
+            x, y = round(across * UNIT), round(down * UNIT)
+            px, py = pen.get(size, (0, 0))
+            paths.setdefault(size, []).append(f"m{x - px} {y - py}h0")
+            pen[size] = (x, y)
     body = "".join(
-        f'<path stroke-width="{2 * (solid if n == LEVELS else top * n / LEVELS):.2f}" d="{"".join(p)}"/>' for n, p in enumerate(paths) if p
+        f'<path stroke-width="{2 * (FULL if n == LEVELS else TOP * n / LEVELS):.2f}" d="{"".join(paths[n])}"/>' for n in sorted(paths)
     )
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W * unit:.0f} {H * unit:.0f}" stroke="#000" stroke-linecap="round">{body}</svg>\n'
+    view = f"0 0 {COLS * UNIT} {round(H / pitch * UNIT)}"
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}" stroke="#000" stroke-linecap="round">{body}</svg>\n'
 
 
 if __name__ == "__main__":
-    flat = flatten()
+    picture = Image.open(ROOT / "portrait.png").convert("RGBA")
     for theme in ("light", "dark"):
-        (ROOT / f"css/portrait-{theme}.svg").write_text(dots(flat, theme == "dark"))
+        (ROOT / f"css/portrait-{theme}.svg").write_text(dots(picture, theme == "dark"))

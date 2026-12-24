@@ -1,0 +1,101 @@
+// Runs js/landing.js against a stand-in for the page, built from index.html: the
+// pictures are printed at the start, while scrolling and when the theme changes.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync("index.html", "utf8");
+let clock = 1000, frames = [], timers = [], patch = 255;
+const on = {}, seen = [];
+const listen = (at) => (type, f) => ((at[type] ??= []).push(f));
+const fire = (type, event = {}) => { for (const f of on[type] ?? []) f(event); };
+
+// A canvas that counts what is asked of it.
+const makeCanvas = () => {
+  const count = { dots: 0, fills: 0, open: 0 };
+  const pen = new Proxy({}, {
+    get: (_, key) => (...a) => {
+      if (key === "arc") { count.dots++; count.open++; }
+      if (key === "fill") { count.fills++; count.open = 0; }
+      if (key === "createRadialGradient") return { addColorStop() {} };
+      if (key !== "getImageData") return;
+      const data = new Uint8ClampedArray(a[2] * a[3] * 4).fill(200);
+      if (a[2] === 16) for (let i = 0; i < 128; i++) data[i * 4 + 3] = i % 16 < 8 ? patch : 0; // the check in print.js
+      return { data };
+    },
+    set: () => true,
+  });
+  return { ...node(), count, clientWidth: 400, getContext: () => pen };
+};
+const node = (extra = {}) => {
+  const own = {}, classes = new Set();
+  return {
+    own, children: [], dataset: {}, style: {}, offsetTop: 0, top: 0, height: 500,
+    classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) },
+    addEventListener: listen(own), closest: () => null,
+    append(child) { this.children.push(child); }, appendChild(child) { this.children.push(child); return child; },
+    getBoundingClientRect() { const top = this.top - scrollY; return { top, bottom: top + this.height, left: 0, width: 400, height: this.height }; },
+    ...extra,
+  };
+};
+const bands = [...html.matchAll(/<section class="band( flip)?[^"]*"[^>]*>\s*<div class="art" data-picture="([^"]+)"/g)].map(([, flip, name], i) => {
+  const band = node({ top: 300 + i * 500 });
+  return node({ dataset: { picture: name }, closest: (s) => (s === ".band" ? band : flip ? band : null) });
+});
+const items = [...html.matchAll(/<li data-picture="([^"]+)"/g)].map(([, name], i) => node({ dataset: { picture: name }, top: 2000 + i * 200, height: 200 }));
+const strip = node({ top: 1900 }), sheet = node({ parentElement: strip });
+const root = node({ dataset: { theme: "light" } });
+const lists = { ".art": bands, ".more [data-picture]": items };
+Object.assign(globalThis, {
+  scrollY: 0, innerHeight: 800, innerWidth: 1200, devicePixelRatio: 1,
+  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  getComputedStyle: () => ({ color: "blue", position: "static" }),
+  Path2D: class { arc() {} roundRect() {} },
+  IntersectionObserver: class { constructor(f) { this.f = f; } observe(target) { seen.push(target); this.f([{ target, isIntersecting: true }]); } },
+  ResizeObserver: class { observe() {} },
+  requestAnimationFrame: (f) => frames.push(f), cancelAnimationFrame: () => { frames = []; },
+  setTimeout: (f) => timers.push(f), clearTimeout: () => { timers = []; },
+  addEventListener: listen(on),
+  document: {
+    documentElement: root, body: node(), addEventListener: listen(on), createElement: makeCanvas,
+    querySelectorAll: (s) => lists[s] ?? [],
+    querySelector: (s) => (s === ".sheet" && /class="sheet"/.test(html) ? sheet : null),
+  },
+});
+performance.now = () => clock;
+const play = (ms) => { for (const end = clock + ms; clock < end;) { clock += 16; const now = frames; frames = []; for (const f of now) f(clock); const due = timers; timers = []; for (const f of due) f(); } };
+
+await assert.rejects(async () => { patch = 90; await import("./js/landing.js?hidden"); }, /no pictures/, "a canvas that lies prints nothing");
+assert.ok(bands.every((b) => !b.children.length), "and leaves no empty canvas behind");
+assert.ok(root.classList.contains("no-pictures"), "and closes the room kept for them");
+patch = 255;
+await import("./js/landing.js");
+const canvases = [...bands, sheet].map((el) => el.children[0]);
+assert.equal(canvases.length, 4);
+const printed = () => canvases.map((c) => c.count.dots);
+const allNew = (before, which = canvases) => which.every((c) => c.count.dots > before[canvases.indexOf(c)]);
+assert.ok(canvases.every((c) => c.count.dots > 500 && c.count.open === 0), "every picture is printed at the start, to the last dot");
+assert.ok(bands.every((b) => seen.includes(b.closest(".band"))), "every band is watched");
+
+let before = printed();
+root.dataset.theme = "dark";
+fire("recolour");
+assert.ok(allNew(before), "a change of theme prints them all again");
+
+before = printed();
+for (scrollY = 0; scrollY < 1500; scrollY += 30) { fire("scroll"); play(32); }
+play(200);
+assert.ok(allNew(before, canvases.slice(0, 3)), "scrolling moves the bands");
+
+// Scrolling chooses by the reading line, whatever lies under a mouse that is still.
+const chosen = () => items.map((i) => i.classList.contains("is-on")).indexOf(true);
+const point = (item, x) => fire("pointermove", { pointerType: "mouse", clientX: x, clientY: 9, target: { closest: () => item } });
+point(items[2], 5); play(100);
+assert.equal(chosen(), 2, "the project pointed at takes the sheet");
+fire("scroll"); play(200);
+assert.equal(chosen(), 0, "scrolling hands it back to the reading line");
+point(items[2], 5); play(100);
+assert.equal(chosen(), 0, "a mouse that has not moved does not point");
+point(items[2], 6); play(100);
+assert.equal(chosen(), 2, "one that has, does");
+
+console.log("landing ok");
