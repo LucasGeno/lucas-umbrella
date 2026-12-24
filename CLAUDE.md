@@ -106,7 +106,8 @@ and the explicit publish step.
   once and removed) before CSS applies. Without a saved choice the page follows the device; without scripts it is light, via `html[data-theme]`. Don't move that
   script below the stylesheets or returning dark visitors get a flash.
 - This page opts out of the platform's `umbrella-bar` — it *is* home.
-- Cloudflare fronts the site; after a content-shape change run
+- Cloudflare keeps `/` for five minutes but not `/css` or `/js`, so an old page can meet
+  new styles. The deploy workflow clears `/` after publishing. Should that step fail, run
   `lucas-platform/scripts/purge-cloudflare-cache.sh`.
 
 ## Also see

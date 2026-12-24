@@ -14,6 +14,11 @@ deploy key. The workflow needs `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` and
 Contabo. After reviewing the dry run for the commit being released, dispatch
 with `apply` checked to publish. Confirm the run's source SHA before applying.
 
+Publishing also clears the landing page from Cloudflare's cache, which keeps it for
+five minutes. That needs two more secrets, `CF_PURGE_TOKEN` (a token with only Cache
+Purge on `lucasreed.me`) and `CF_ZONE_ID`. Without them a publish stops before it
+changes anything; dry runs do not need them.
+
 ## Local development
 
 No build step. Run a static server (the scripts and fonts need one):
