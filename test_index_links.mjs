@@ -4,7 +4,7 @@ import { pictures } from "./js/pictures.js";
 import { assertChipSlot } from "./test_chip_slot.mjs";
 
 const html = readFileSync("index.html", "utf8");
-const css = readFileSync("css/tokens.css", "utf8") + readFileSync("css/home.css", "utf8");
+const css = readFileSync("css/tokens.css", "utf8") + readFileSync("css/home.css", "utf8") + readFileSync("css/landing.css", "utf8");
 const hrefs = (part) => [...part.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
 const section = (pattern) => {
   const found = html.match(pattern);
@@ -13,7 +13,7 @@ const section = (pattern) => {
 };
 
 // Who, what and how to reach him come before the work.
-const intro = section(/<div class="home-intro">([\s\S]*?)<section/);
+const intro = section(/<div class="intro">([\s\S]*?)<div class="bust"/);
 assert.match(intro, /software engineer in Brussels/);
 assert.deepEqual(hrefs(intro), [
   "mailto:hi@lucasreed.me",
@@ -21,22 +21,50 @@ assert.deepEqual(hrefs(intro), [
   "https://linkedin.com/in/lucas-reed-516207210",
 ]);
 
-// Each project title is the link; the product name leads or sits in the text.
-const work = section(/<section class="home-work"[^>]*>([\s\S]*?)<\/section>/);
-const projects = [...work.matchAll(/<li[^>]*>\s*<h3><a href="([^"]+)">[^<]+<\/a><\/h3>\s*<p>([\s\S]*?)<\/p>/g)];
-assert.deepEqual(projects.map((m) => [m[2].match(/<b>([^<]+)<\/b>/)[1], m[1]]), [
+// Three projects have a band each. The title is the link, under the product's name.
+const bands = [...html.matchAll(/<section class="band[^"]*"[^>]*>([\s\S]*?)<\/section>/g)].map((m) => m[1]);
+assert.equal(bands.length, 4, "three projects and the back cover");
+assert.deepEqual(bands.slice(0, 3).map((b) => [b.match(/<b>([^<]+)<\/b>/)[1], b.match(/<h3[^>]*><a href="([^"]+)">/)[1]]), [
   ["FarmCore", "https://farmcore.farm/"],
   ["AsLocals", "https://aslocals.app/"],
-  ["importer", "/tech/projects/lucien-importer"],
+  ["Supplier data importer", "/tech/projects/lucien-importer"],
+]);
+// Blue and paper take turns, and a band may grow with its text.
+assert.deepEqual([...html.matchAll(/<section class="(band[^"]*)"/g)].map((m) => /\bflip\b/.test(m[1])), [true, false, true, true]);
+const layout = readFileSync("css/landing.css", "utf8");
+assert.match(html, /<link rel="stylesheet" href="css\/landing\.css" \/>/);
+assert.match(layout, /\n\.art \{ position: absolute;/, "pictures lie behind the words");
+assert.doesNotMatch(layout, /\.band[^{}]*\{[^}]*[{;\s]height: \d/, "no band has a fixed height: it would cut off enlarged text");
+// Three more share the sheet, and the list ends at the full portfolio.
+const more = section(/<section class="more"[^>]*>([\s\S]*?)<\/section>/);
+const projects = [...more.matchAll(/<li data-picture="[^"]+">\s*<h3><a href="([^"]+)">[^<]+<\/a><\/h3>\s*<p>([\s\S]*?)<\/p>/g)];
+assert.deepEqual(projects.map((m) => [m[2].match(/<b>([^<]+)<\/b>/)[1], m[1]]), [
   ["purchase-order autopilot", "/tech/projects/lucien-po-automation"],
   ["The Ledger", "/news/"],
   ["hereloop", "https://hereloop.lucasreed.me/"],
 ]);
-// js/dots.js draws a picture for every project it is asked for.
-const asked = [...work.matchAll(/data-picture="([^"]+)"/g)].map((m) => m[1]);
+assert.ok(hrefs(more).includes("/tech/projects"), "the list ends at the full portfolio");
+const asked = [...html.matchAll(/data-picture="([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(asked, Object.keys(pictures), "every project has its picture");
-assert.ok(hrefs(work).includes("/tech/projects"), "the list ends at the full portfolio");
 
+// The latest posts, newest first, each with a date that matches its label.
+const writing = section(/<section class="writing"[^>]*>([\s\S]*?)<\/section>/);
+const dates = [...writing.matchAll(/<a href="\/tech\/writing\/[^"]+">[^<]+<\/a><\/h3>\s*<time datetime="([^"]+)">([^<]+)<\/time>/g)];
+assert.equal(dates.length, 3);
+assert.deepEqual(dates.map((m) => m[1]), dates.map((m) => m[1]).sort().reverse(), "newest first");
+for (const [, iso, label] of dates) {
+  assert.equal(new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }), label);
+}
+assert.ok(hrefs(writing).includes("/tech/writing") && hrefs(writing).includes("/tech/feed.xml"));
+assert.doesNotMatch(html, /\b\d+ posts\b/, "no counts that go stale");
+
+// The cover and the footer.
+assert.ok(hrefs(bands[3]).includes("mailto:hi@lucasreed.me") && hrefs(bands[3]).includes("/tech/about"));
+assert.deepEqual(hrefs(section(/<footer[^>]*>([\s\S]*?)<\/footer>/)), ["/tech/projects", "/tech/writing", "/tech/about", "/tech/now", "/news/", "/tech/feed.xml"]);
+assert.doesNotMatch(html, /\u2014/, "no em-dashes");
+
+// The name is the first thing in the page, whatever the layout puts above it.
+assert.ok(html.indexOf("<h1") < html.indexOf('class="intro"'), "the h1 comes before the introduction");
 // The wordmark letters are decoration for sighted readers; the name is text.
 assert.match(html, /<h1[^>]*>\s*<span class="sr-only">Lucas Reed<\/span>\s*<span aria-hidden="true">/);
 

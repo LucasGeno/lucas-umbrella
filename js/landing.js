@@ -1,0 +1,219 @@
+// The landing page's pictures. In the bands, how far the page is scrolled decides
+// what they show, both ways. The sheet beside "More things I've built" rearranges
+// its dots into whichever of those projects the reader is on. Pictures are
+// decoration: nothing here is needed to use the page.
+import { canPrint, dented, press, radii, ROW } from "./print.js";
+import { makeSheet } from "./sheet.js";
+
+// Some privacy modes falsify what a canvas holds. The page is then as it is without
+// this file: no pictures, rather than slabs of noise.
+if (!canPrint()) throw new Error("This browser hides what a canvas holds, so there are no pictures.");
+
+const root = document.documentElement;
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const forced = matchMedia("(forced-colors: active)"), night = matchMedia("(prefers-color-scheme: dark)");
+const clamp = (x) => Math.min(1, Math.max(0, x));
+
+// Pale ink on blue prints the lights: always in a blue band, and everywhere in
+// the dark theme. With forced colours the system picks the paper.
+const isLit = (el) => (forced.matches ? night.matches : root.dataset.theme === "dark" || !!el.closest(".flip"));
+
+// ---- the pointer makes a dent in the dots, which springs back ----
+const STIFFNESS = 150, DAMPING = 11;
+const newDent = () => ({ x: 0, y: 0, r: 1, k: 0, speed: 0, want: 0 });
+const spring = (d, dt) => {
+  for (let i = 0; i < 2; i++) {
+    d.speed += (STIFFNESS * (d.want - d.k) - DAMPING * d.speed) * (dt / 2);
+    d.k += d.speed * (dt / 2);
+  }
+  if (Math.abs(d.want - d.k) > 0.002 || Math.abs(d.speed) > 0.01) return true;
+  d.k = d.want; d.speed = 0;
+  return false;
+};
+const surfaces = []; // {dent, draw}; draw returns false to be asked again next frame
+let frame = 0, last = 0;
+const tick = (now) => {
+  const dt = Math.min(0.032, (now - last) / 1000);
+  last = now;
+  let moving = false;
+  for (const { dent, draw } of surfaces) {
+    if (dent.k === dent.want && !dent.speed && !dent.moved) continue;
+    const springing = spring(dent, dt);
+    dent.moved = draw(now) === false;
+    moving ||= springing || dent.moved;
+  }
+  frame = moving ? requestAnimationFrame(tick) : 0;
+};
+const wake = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); } };
+const feel = (area, canvas, dent, draw) => {
+  surfaces.push({ dent, draw });
+  area.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || still.matches) return;
+    const box = canvas.getBoundingClientRect();
+    Object.assign(dent, { x: e.clientX - box.left, y: e.clientY - box.top, r: box.width * 0.075, want: 1, moved: true });
+    wake();
+  }, { passive: true });
+  area.addEventListener("pointerleave", () => { dent.want = 0; wake(); });
+};
+
+// ---- the bands ----
+const PRINT = 1000 / 24;       // ms from one print of a band to the next, at least
+const ACROSS = 84;             // dots across a picture
+const ROLL = 0.2, WHEEL = 19 / 108; // the bicycle's way and its wheel, in parts of its width
+const bands = [...document.querySelectorAll(".art")].map((el) => {
+  const canvas = document.createElement("canvas");
+  el.append(canvas);
+  const art = { el, canvas, band: el.closest(".band"), name: el.dataset.picture, seen: false, key: "", dent: newDent(), printed: 0 };
+  feel(art.band, canvas, art.dent, (now) => {
+    if (now - art.printed < PRINT - 2) return false;
+    if (show(art)) art.printed = now;
+  });
+  return art;
+});
+// Layout is measured only when it changes; scrolling only does sums.
+const measure = (art) => {
+  const box = art.band.getBoundingClientRect();
+  art.top = box.top + scrollY; art.height = box.height;
+  art.size = art.canvas.clientWidth; art.offset = art.el.offsetTop;
+  art.key = "";
+};
+/** Prints a band's picture if it is due to change. True if it did. */
+function show(art, hidden = false) {
+  if (!art.size || !(art.seen || hidden)) return false;
+  const { name, top, height, size, dent } = art, view = innerHeight, y = top - scrollY;
+  // Below the window a picture waits finished, so a jump or a full-page capture
+  // never finds it half made.
+  const done = still.matches || y > view;
+  // 0 when the band's top edge is `from` down the window, 1 at `to`.
+  const reach = (from, to) => (done ? 1 : clamp((view * from - y) / (view * (from - to))));
+  const grown = top < view ? 1 : reach(0.98, 0.54); // in the first window it is there from the start
+  let t = 0;
+  if (name === "farmcore") t = done ? 0 : 0.8 * clamp(scrollY / (top + height)); // the bunch swings
+  if (name === "aslocals") t = reach(0.8, 0.12);                                 // the door opens
+  if (name === "importer") {                                                     // the bicycle rolls by
+    const roll = ((done ? 0.5 : clamp((view - y) / (view + height))) - 0.5) * ROLL;
+    art.el.style.transform = `translate3d(${(roll * size).toFixed(1)}px,0,0)`;
+    t = roll / WHEEL;
+  }
+  const key = [t.toFixed(3), grown.toFixed(3), dent.k > 0.01 && [dent.x | 0, dent.y | 0, dent.k.toFixed(2)]].join();
+  if (key === art.key) return false;
+  art.key = key;
+
+  const at = radii(name, isLit(art.el), t), step = size / ACROSS;
+  const { dot, end } = press(art.canvas, size, size);
+  const first = -art.offset - step, final = height - art.offset + step; // the rest is outside the band
+  for (let row = 0, v = step / 2; v < size && v < final; row++, v += step * ROW) {
+    if (v < first) continue;
+    // The dots start as an even fine screen and swell to their tone from the top down.
+    const p = clamp(grown * 1.7 - (v / size) * 0.7), swell = p * p * (3 - 2 * p);
+    for (let u = row % 2 ? step : step / 2; u < size; u += step) {
+      const r = at(u / size, v / size);
+      if (r) dot(u, v, step * (0.12 + (r - 0.12) * swell) * dented(dent, u, v));
+    }
+  }
+  end();
+  return true;
+}
+const near = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    const art = bands.find((a) => a.band === e.target);
+    art.seen = e.isIntersecting;
+    show(art);
+  }
+}, { rootMargin: "80px 0px" });
+
+// ---- the sheet ----
+const holder = document.querySelector(".sheet"), strip = holder.parentElement;
+const canvas = holder.appendChild(document.createElement("canvas"));
+const items = [...document.querySelectorAll(".more [data-picture]")];
+const dent = newDent();
+const sheet = makeSheet(canvas, { lit: () => isLit(holder), dent });
+feel(holder, canvas, dent, () => sheet.redraw());
+let mouse = null, pointed = null, focused = null, current = null, inView = false, timer = 0;
+
+// The project at the reading line. Pinned above the list, as on phones, the sheet
+// takes up the top of the window and the line moves down with it.
+const reading = () => {
+  const above = getComputedStyle(strip).position === "sticky" ? Math.max(0, strip.getBoundingClientRect().bottom) : 0;
+  const line = above + (innerHeight - above) * (above ? 0.16 : 0.5);
+  return items.findLast((item) => item.getBoundingClientRect().top <= line) ?? items[0];
+};
+// What the reader points at, or else tabbed to, or else is reading.
+const look = () => {
+  const item = pointed || focused || reading();
+  if (item !== current) {
+    current?.classList.remove("is-on");
+    item.classList.add("is-on");
+    current = item;
+  }
+  const name = item.dataset.picture;
+  if (name !== sheet.name) sheet[inView && !still.matches ? "show" : "put"](name);
+};
+// Waiting a little means crossing the list on the way elsewhere changes nothing.
+const soon = (ms) => { clearTimeout(timer); timer = setTimeout(look, ms); };
+new IntersectionObserver(([e]) => { inView = e.isIntersecting; }).observe(canvas);
+let over = null;
+document.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "mouse" || (mouse?.x === e.clientX && mouse.y === e.clientY)) return;
+  mouse = { x: e.clientX, y: e.clientY };
+  const item = e.target.closest?.(".more [data-picture]") ?? null;
+  if (item === over) return;
+  over = pointed = item;
+  focused = null;
+  soon(item ? 90 : 220);
+}, { passive: true });
+root.addEventListener("pointerleave", () => { pointed = over = null; soon(220); });
+document.addEventListener("focusin", (e) => {
+  if (!e.target.matches(":focus-visible")) return;
+  pointed = over = null;
+  focused = e.target.closest(".more [data-picture]");
+  soon(0);
+});
+document.addEventListener("focusout", () => { focused = null; soon(120); });
+
+// ---- scrolling ----
+// A print costs more than a frame on a slow machine, so there are at most 24 a
+// second, one band at a time. The page itself scrolls freely in between.
+let due = 0, printed = 0, next = 0, looking = false;
+const catchUp = (now) => {
+  due = 0;
+  if (now - printed >= PRINT - 2) {
+    const turn = bands.findIndex((_, i) => show(bands[(next + i) % bands.length]));
+    if (turn < 0) return; // every band shows what it should
+    printed = now;
+    next = (next + turn + 1) % bands.length;
+  }
+  due = requestAnimationFrame(catchUp);
+};
+addEventListener("scroll", () => {
+  due ||= requestAnimationFrame(catchUp);
+  // While the page scrolls, only the reading line chooses: projects that pass under
+  // a mouse lying still are not pointed at. It counts again once it moves.
+  pointed = null;
+  over = undefined;
+  if (looking) return;
+  looking = true;
+  setTimeout(() => { looking = false; look(); }, 90);
+}, { passive: true });
+for (const type of ["wheel", "touchmove"]) addEventListener(type, () => { focused = null; }, { passive: true });
+
+// ---- anything that changes the print itself ----
+const layout = () => { for (const art of bands) { measure(art); show(art); } };
+const reprintSheet = () => sheet.refresh(sheet.name ?? items[0].dataset.picture);
+const reprint = () => { layout(); for (const art of bands) show(art, true); reprintSheet(); };
+new ResizeObserver(layout).observe(document.body);
+addEventListener("resize", layout); // a taller window moves what scrolling shows
+// Only its own size reprints the sheet: a phone's toolbar must not cut a change short.
+new ResizeObserver(reprintSheet).observe(canvas);
+document.addEventListener("recolour", reprint);
+forced.addEventListener("change", reprint);
+still.addEventListener("change", () => {
+  for (const s of surfaces) Object.assign(s.dent, { k: 0, speed: 0, want: 0 });
+  reprint();
+});
+// Zoom, or a window moved to another screen, changes how sharp a print must be.
+const watch = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => { reprint(); watch(); }, { once: true });
+watch();
+reprint();
+look();
+for (const art of bands) near.observe(art.band);

@@ -1,10 +1,11 @@
 # CLAUDE.md — lucas-umbrella
 
-Static umbrella landing served at `lucasreed.me/` — the name across
-the page in letters that thin out near the pointer, one sentence about Lucas,
-contact links, six projects in plain words and a portrait in dots. Each project
-has a small dotted picture that moves when pointed at. Hand-written HTML/CSS/JS. **No build
-step, no package.json, no dependencies.**
+Static umbrella landing served at `lucasreed.me/`: a broadsheet of paper and blue
+bands. The portrait stands on the name and the name on the first band. Three
+projects have a band with a large dotted picture that follows the scroll; three
+more share one sheet of dots that rearranges between them. Then the latest writing
+and a back cover. Hand-written HTML/CSS/JS. **No build step, no package.json, no
+dependencies.**
 
 ## Layout
 
@@ -13,11 +14,13 @@ step, no package.json, no dependencies.**
 | `index.html` | the whole landing page |
 | `404.html` / `403.html` / `500.html` | error pages in the same look; the wordmark is the status digits |
 | `css/tokens.css` | fonts, spacing and both palettes |
-| `css/home.css`, `js/home.js` | layout, theme button and wordmark, for every page |
-| `js/dots.js` | prints the project pictures as dots on canvas and plays their loops |
+| `css/home.css`, `js/home.js` | links, bar, footer, bands, theme button and wordmark, for every page |
+| `css/landing.css`, `js/landing.js` | layout of the landing page; what its pictures show and when |
 | `js/pictures.js` | the drawing for each project, keyed by `data-picture` in `index.html` |
+| `js/print.js` | turns a drawing into dots on a canvas |
+| `js/sheet.js`, `js/morph.js` | the sheet that rearranges: its canvas, and the movement of its dots |
 | `css/share-card.png`, `css/touch-icon.png` | link preview (1200x630) and home-screen icon |
-| `css/portrait-{light,dark}.svg` | the dotted portrait, one per theme, used as CSS masks; rebuilt from `portrait.png` by `build-portrait.py` |
+| `css/portrait-{light,dark}.svg` | the dotted portrait for blue ink on light paper and for pale ink on blue, used as CSS masks; rebuilt from `portrait.png` by `build-portrait.py` |
 | `fonts/` | RobotoFlex + InterTight variable fonts (Latin WOFF2 subsets, `build-fonts.sh`), loaded via `@font-face` and preloaded |
 
 ## Local preview
@@ -29,7 +32,7 @@ python3 -m http.server 8080
 Serve it — don't `file://` it. The identity chip and shared assets use
 absolute paths, and the fonts need a real origin.
 
-Tests are plain `node:assert` scripts, no runner:
+Tests are plain `node:assert` scripts, no runner (`test_landing.mjs` runs `landing.js` against a stand-in page):
 
 ```bash
 for t in test_*.mjs; do node "$t" || break; done
@@ -37,7 +40,7 @@ for t in test_*.mjs; do node "$t" || break; done
 
 Visual changes carry proof (`ui-craft` N12): screenshot the served page at
 phone and desktop width in light and dark, plus a short GIF when you touch
-motion (cursor gravity, entrance stagger). Look at each capture yourself,
+motion (the wordmark, the bands while scrolling, the sheet). Look at each capture yourself,
 then attach it with `gh pr create --attach <file>`. Captures stay out of git.
 
 ## Deploy
@@ -55,17 +58,34 @@ and the explicit publish step.
 
 - The landing page lists a curated six projects; `/tech/projects` is the full
   list. Each title says what the thing does and is the link, and the product's
-  name sits in bold in the text. `test_index_links.mjs` pins names and targets.
+  name sits in bold above it or in the text. `test_index_links.mjs` pins names and targets.
+- "Latest writing" is written by hand. When a post goes out on `/tech`, put it
+  first in `index.html` with its date and drop the oldest.
 - Facts on the landing page must match what `/tech` publishes.
 - Caddy serves only `/css`, `/js`, `/fonts`, `/favicon.svg` and `/portrait.png`
   from this repo, so new assets go in one of those folders.
 - The `--plaque-*` tokens also colour the shared identity chip. `home.css` must
   load after `identity-chip.css` and must not style inside `.identity-popover`.
-- A drawing in `js/pictures.js` takes `t`, 0 to 1 over one loop, and must look the
-  same at both ends: it rests at 0 and every loop stops there.
-- `css/share-card.png` is a screenshot of this page. Retake it when the intro,
-  the colours or the portrait change.
-
+- A drawing in `js/pictures.js` takes `lit` (pale ink on blue) and, for the three
+  in the bands, a moment `t`. `js/landing.js` ties `t` to the scroll.
+- `home.js` fires `recolour` on `document` when the theme changes; `landing.js`
+  prints again. Canvases do not follow CSS colours by themselves.
+- Bands have minimum heights, never fixed ones: they clip, so text that grows would
+  be cut. After a layout change, look at 768, 1024 and 1440 with the text spacing of
+  WCAG 1.4.12 (line height 1.5, letters 0.12em, words 0.16em).
+- `RETOUCH` in `build-portrait.py` sets eyes and mouth by hand, because they are only
+  a few dots high. Look at the back cover and the masthead in both themes after a rebuild.
+- `print.js` first checks that the browser gives back what a canvas holds. Privacy
+  modes that falsify it get the page without pictures.
+- Printing dots is the slow part. Bands take turns at 24 prints a second at most;
+  measure scrolling with the CPU slowed 4 times before adding more.
+- The wordmark's box ends at its baseline so it can stand on a band of the same
+  colour. A change to `--letter`, its height or its line height shows as a gap or a cut.
+- Dark tokens apply to `@media screen` only, and `.flip` drops its colours in
+  print, because printers leave out backgrounds.
+- `css/share-card.png` is a screenshot of the top of this page at 1200x630 without
+  the bar and the contact links, moved up 16px. Retake it when the intro, the colours or the
+  portrait change.
 - `/static/_shared/identity-chip.{css,js}` come from the platform's FastAPI
   admin app, not this repo, and 404 under a local static server. Every plaque
   page (`/` and the error pages) ships the chip slot in `.plaque-chrome`, left
@@ -74,7 +94,8 @@ and the explicit publish step.
   The hydrator swaps the wrap for the `/auth/me` fragment; `tokens.css` maps
   `--paper`/`--ink`/`--line`/`--muted` for the shared chip styles.
   `test_chip_slot.mjs` pins the placeholder markup.
-- The error pages repeat the header markup of `index.html` and use root-absolute
+- The error pages load `home.css` and `home.js` but not the landing files. They
+  repeat the header markup of `index.html` and use root-absolute
   asset paths, because Caddy serves them for misses at any depth. Keep the
   header in sync; `test_error_pages.mjs` asserts the shape.
 - Theme boots from an inline script reading `localStorage["theme"]` (shared
@@ -87,7 +108,7 @@ and the explicit publish step.
 
 ## Also see
 
-- `DESIGN.md` — colour, type, space, dots and motion rules, written so /tech and /news can follow them
+- `DESIGN.md` — colour, type, space, dots and motion rules for /tech and /news too, with the landing-only ones marked
 - `README.md` — the same ground, for humans
 - `lucas-platform/AGENTS.md` — routing authority, Caddy gotchas
 - Design rationale: `lucas-platform/docs/designs/2026-06-05-lucas-umbrella-extraction.md`

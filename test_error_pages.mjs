@@ -17,6 +17,8 @@ for (const c of cases) {
   const letters = [...html.matchAll(/<i class="l-\d">(\d)<\/i>/g)].map((m) => m[1]);
   assert.deepEqual(letters, c.digits.split(""), `${c.file} digits`);
   assert.ok(html.includes(`<p>${c.copy}</p>`), `${c.file} says what happened`);
+  assert.match(html, /<div class="home home--status">/, `${c.file} fills the window`);
+  assert.match(html, /<\/h1>\s*<div class="home-status flip">/, `${c.file} digits stand on a blue band`);
   assert.match(html, /<a href="\/">Go to lucasreed\.me<\/a>/, `${c.file} link home`);
 
   // Caddy serves these pages for misses at any depth (/tech/projects/nope), so
