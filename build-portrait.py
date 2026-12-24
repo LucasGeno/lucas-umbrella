@@ -14,13 +14,14 @@ from PIL import Image, ImageChops, ImageFilter
 
 ROOT = Path(__file__).parent
 CROP_X, CROP_Y, W, H = 64, 5, 560, 693  # the part of the photo that is printed, in its pixels
-COLS, LEVELS = 200, 16
+COLS, LEVELS = 104, 9  # few enough that the dots show, as in the project pictures
 UNIT = 10  # units per dot in the SVG, so coordinates stay short integers
 ROW = 0.866
 TOP, FULL = 5.6, 5.9  # radius of the darkest dot; FULL is just over 10/sqrt(3), so solid areas close
 # brightness that prints darkest and lightest, curve, and how far local contrast is raised
-LIGHT, DARK = (0.08, 0.60, 0.8, 0.8), (0.14, 0.70, 1.1, 0.8)
+LIGHT, DARK = (0.10, 0.58, 0.8, 0.9), (0.16, 0.68, 1.1, 0.9)
 OUTLINE = 0.2  # least ink along the edge on light paper, so a pale sleeve keeps its shape
+COLLAR, CLOTH = 322, 0.34  # below the collar, light paper prints paler cloth too, or the shirt fades out
 
 
 def soft(photo: Image.Image, radius: float) -> Image.Image:
@@ -50,7 +51,8 @@ def dots(photo: Image.Image, dark: bool) -> str:
                 continue
             here = fine.getpixel(at) / 255
             tone = here + contrast * (here - wide.getpixel(at) / 255)
-            tone = min(1.0, max(0.0, (tone - low) / (high - low))) ** curve
+            top = high + (CLOTH if not dark and at[1] > COLLAR else 0)
+            tone = min(1.0, max(0.0, (tone - low) / (top - low))) ** curve
             area = tone if dark else 1 - tone
             if not dark and inside.getpixel(at) < 128:
                 area = max(area, OUTLINE)

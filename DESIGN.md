@@ -91,8 +91,8 @@ them.
   and the whole dark theme, prints the lights. A round thing is relit, never inverted.
 - Print a picture large: 84 dots across, with 3.9px or more between them. Below
   about 180px it turns muddy, so leave it out.
-- The portrait has 200 dots across, each sized by the photo. Nothing in it is drawn or
-  corrected by hand. It is a likeness first and a texture second.
+- The portrait has 104 dots across, about as coarse as the project pictures, each
+  sized by the photo. Nothing in it is drawn or corrected by hand.
 - Dots are decoration: `aria-hidden`, and the page is whole without them.
 
 ## Motion
