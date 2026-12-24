@@ -78,7 +78,8 @@ and the explicit publish step.
   likeness change the tone settings in `build-portrait.py` or start from a better photo,
   then compare the back cover and the masthead with the photo in both themes.
 - `print.js` first checks that the browser gives back what a canvas holds. Privacy
-  modes that falsify it get the page without pictures.
+  modes that falsify it get the page without pictures: `no-pictures` on `<html>`, which
+  is also there without scripts, closes the space kept for them.
 - Printing dots is the slow part. Bands take turns at 24 prints a second at most;
   measure scrolling with the CPU slowed 4 times before adding more.
 - The wordmark's box ends at its baseline so it can stand on a band of the same

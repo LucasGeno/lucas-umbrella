@@ -16,7 +16,8 @@ for (const file of scripts) {
   }
 }
 const landing = read("index.html");
-assert.match(landing, /<script type="module" src="js\/landing\.js"><\/script>/, "the landing page loads its pictures");
+assert.match(landing, /<script type="module" src="js\/landing\.js" onerror="[^"]*add\('no-pictures'\)"><\/script>/, "the landing page loads its pictures, or closes the room kept for them");
+assert.match(landing, /<html[^>]* class="no-pictures"/, "without scripts there is no room for pictures either");
 assert.match(landing, /class="sheet"/, "and has a place for the sheet");
 // The theme button tells the pictures to print again.
 assert.match(read("js/home.js"), /new Event\("recolour"\)/);

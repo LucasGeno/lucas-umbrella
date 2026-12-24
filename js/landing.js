@@ -7,9 +7,12 @@ import { makeSheet } from "./sheet.js";
 
 // Some privacy modes falsify what a canvas holds. The page is then as it is without
 // this file: no pictures, rather than slabs of noise.
-if (!canPrint()) throw new Error("This browser hides what a canvas holds, so there are no pictures.");
-
 const root = document.documentElement;
+if (!canPrint()) {
+  root.classList.add("no-pictures");
+  throw new Error("This browser hides what a canvas holds, so there are no pictures.");
+}
+
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const forced = matchMedia("(forced-colors: active)"), night = matchMedia("(prefers-color-scheme: dark)");
 const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -150,19 +153,19 @@ const look = () => {
   if (name !== sheet.name) sheet[inView && !still.matches ? "show" : "put"](name);
 };
 // Waiting a little means crossing the list on the way elsewhere changes nothing.
-const soon = (ms) => { clearTimeout(timer); timer = setTimeout(look, ms); };
+const soon = (ms) => { clearTimeout(timer); timer = setTimeout(() => { pointed = over; look(); }, ms); };
 new IntersectionObserver(([e]) => { inView = e.isIntersecting; }).observe(canvas);
-let over = null;
+let over = null; // under the mouse now; it counts as pointed at after the wait
 document.addEventListener("pointermove", (e) => {
   if (e.pointerType !== "mouse" || (mouse?.x === e.clientX && mouse.y === e.clientY)) return;
   mouse = { x: e.clientX, y: e.clientY };
   const item = e.target.closest?.(".more [data-picture]") ?? null;
   if (item === over) return;
-  over = pointed = item;
+  over = item;
   focused = null;
   soon(item ? 90 : 220);
 }, { passive: true });
-root.addEventListener("pointerleave", () => { pointed = over = null; soon(220); });
+root.addEventListener("pointerleave", () => { over = null; soon(220); });
 document.addEventListener("focusin", (e) => {
   if (!e.target.matches(":focus-visible")) return;
   pointed = over = null;

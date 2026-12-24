@@ -117,6 +117,7 @@
   .band .say { margin-left: 0; }
   .band h3 { margin: 6px 0 12px; font-size: clamp(31px, 9.2cqi, 60px); }
   .who b { display: inline-block; }
+  .band.band--farmcore { padding-bottom: 50cqi; } /* the stem stays clear of the links */
   .band--farmcore .art { width: 96cqi; right: -20cqi; top: auto; bottom: -46cqi; }
   .band.band--aslocals { padding-bottom: 67cqi; }
   .band--aslocals .art { width: 70cqi; left: auto; right: -3cqi; bottom: -5cqi; }
@@ -169,14 +170,12 @@
   }
 }
 
-/* No scripts, no pictures: the bands close up around their words. The two
-   portraits are images and stay. */
-@media (scripting: none) {
-  .art, .sheet { display: none; }
-  .band.band:not(.band--cover) { min-height: 0; padding-block: var(--plaque-s-8); }
-  .band.band:not(.band--cover) .say { width: auto; margin: 0; }
-  .more { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "list" "all"; }
-}
+/* Without scripts, or where a canvas cannot be trusted, there are no pictures and the
+   bands close up around their words. The two portraits are images and stay. */
+.no-pictures :is(.art, .sheet) { display: none; }
+.no-pictures .band.band:not(.band--cover) { min-height: 0; padding-block: var(--plaque-s-8); }
+.no-pictures .band.band:not(.band--cover) .say { width: auto; margin: 0; }
+.no-pictures .more { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "list" "all"; }
 @media (forced-colors: active) {
   .art, .sheet { forced-color-adjust: none; color: CanvasText; }
   .bust, .cover-face { forced-color-adjust: none; background: CanvasText; -webkit-mask-image: url("portrait-light.svg"); mask-image: url("portrait-light.svg"); }

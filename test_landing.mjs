@@ -66,6 +66,7 @@ const play = (ms) => { for (const end = clock + ms; clock < end;) { clock += 16;
 
 await assert.rejects(async () => { patch = 90; await import("./js/landing.js?hidden"); }, /no pictures/, "a canvas that lies prints nothing");
 assert.ok(bands.every((b) => !b.children.length), "and leaves no empty canvas behind");
+assert.ok(root.classList.contains("no-pictures"), "and closes the room kept for them");
 patch = 255;
 await import("./js/landing.js");
 const canvases = [...bands, sheet].map((el) => el.children[0]);

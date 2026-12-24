@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" class="no-pictures" data-theme="light">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -74,6 +74,8 @@
     document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
+<!-- Room for the pictures, unless js/landing.js cannot load or cannot print them. -->
+<script>document.documentElement.classList.remove("no-pictures");</script>
 
 <link rel="stylesheet" href="css/tokens.css" />
 <link rel="stylesheet" href="/static/_shared/identity-chip.css?v=2" />
@@ -223,7 +225,7 @@
 </div>
 
 <script type="module" src="js/home.js"></script>
-<script type="module" src="js/landing.js"></script>
+<script type="module" src="js/landing.js" onerror="document.documentElement.classList.add('no-pictures')"></script>
 <script src="/static/_shared/identity-chip.js?v=2" defer></script>
 </body>
 </html>
