@@ -30,6 +30,18 @@ jobs:
             exit 1
           fi
 
+      # Checked before anything is published, so a publish never stops halfway for it.
+      - name: Check cache purge credentials
+        if: inputs.apply
+        env:
+          PURGE_TOKEN: ${{ secrets.CF_PURGE_TOKEN }}
+          ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+        run: |
+          if [[ -z "$PURGE_TOKEN" || -z "$ZONE_ID" ]]; then
+            echo "::error::Configure CF_PURGE_TOKEN and CF_ZONE_ID before publishing. Nothing was published."
+            exit 1
+          fi
+
       - uses: tailscale/github-action@v3
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
@@ -66,6 +78,26 @@ jobs:
             --exclude=.gitignore \
             -e "ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/platform_known_hosts -i ~/.ssh/id_ed25519" \
             ./ "deploy@$host:/"
+
+      - name: Clear the cached landing page
+        # Cloudflare keeps "/" for five minutes but not css/ and js/, so right after a
+        # publish the old page would load with the new styles and look broken.
+        if: inputs.apply
+        env:
+          PURGE_TOKEN: ${{ secrets.CF_PURGE_TOKEN }}
+          ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+        run: |
+          reply="$RUNNER_TEMP/purge.json"
+          if ! curl -sS -o "$reply" --fail-with-body --max-time 20 --retry 3 --retry-all-errors \
+            -H "Authorization: Bearer $PURGE_TOKEN" -H "Content-Type: application/json" \
+            --data '{"files":["https://lucasreed.me/"]}' \
+            "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/purge_cache" || ! jq -e '.success == true' "$reply" >/dev/null; then
+            cat "$reply" || true
+            echo
+            echo "::error::Published, but the cached page was not cleared. It may look unstyled for up to five minutes."
+            exit 1
+          fi
+          echo "Cleared https://lucasreed.me/"
 
       - name: smoke-test umbrella endpoint
         # Curls a static asset unique to the new static umbrella (css/tokens.css).
