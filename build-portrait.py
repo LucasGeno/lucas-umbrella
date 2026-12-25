@@ -10,7 +10,7 @@ ink on blue and prints the lights. Neither is a negative of the other.
 """
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).parent
 CROP_X, CROP_Y, W, H = 64, 5, 560, 693  # the part of the photo that is printed, in its pixels
@@ -21,7 +21,8 @@ TOP, FULL = 5.6, 5.9  # radius of the darkest dot; FULL is just over 10/sqrt(3),
 # brightness that prints darkest and lightest, curve, and how far local contrast is raised
 LIGHT, DARK = (0.10, 0.58, 0.8, 0.9), (0.16, 0.68, 1.1, 0.9)
 OUTLINE = 0.2  # least ink along the edge on light paper, so a pale sleeve keeps its shape
-COLLAR, CLOTH = 322, 0.34  # below the collar, light paper prints paler cloth too, or the shirt fades out
+COLLAR, CLOTH = 296, 0.34  # from the shirt's collar down, light paper prints paler cloth too, or the shirt fades out
+NECK, WARMTH = (330, 330), 30  # a point on the neck, and how much redder than blue skin is; cloth is grey
 
 
 def soft(photo: Image.Image, radius: float) -> Image.Image:
@@ -34,6 +35,15 @@ def soft(photo: Image.Image, radius: float) -> Image.Image:
     return out
 
 
+def skin(photo: Image.Image) -> Image.Image:
+    """The face and neck, so that the cloth tone starts at the T-shirt's own neckline."""
+    red, _, blue = photo.convert("RGB").filter(ImageFilter.GaussianBlur(2)).split()
+    warm = ImageChops.subtract(red, blue).point(lambda v: 128 if v >= WARMTH else 0)
+    warm = ImageChops.multiply(warm, photo.getchannel("A").point(lambda v: 255 if v >= 128 else 0))
+    ImageDraw.floodfill(warm, NECK, 255)  # only what joins the neck, not warm specks elsewhere
+    return warm.point(lambda v: 255 if v == 255 else 0)
+
+
 def dots(photo: Image.Image, dark: bool) -> str:
     pitch = W / COLS
     low, high, curve, contrast = DARK if dark else LIGHT
@@ -41,6 +51,7 @@ def dots(photo: Image.Image, dark: bool) -> str:
     alpha = photo.getchannel("A")
     figure = alpha.filter(ImageFilter.MinFilter(3))  # leaves out the rim, which holds some wall
     inside = alpha.filter(ImageFilter.MinFilter(9))
+    bare = skin(photo)
     paths: dict[int, list[str]] = {}
     pen: dict[int, tuple[int, int]] = {}
     for row in range(int((H / pitch - 0.5) / ROW) + 1):
@@ -51,7 +62,7 @@ def dots(photo: Image.Image, dark: bool) -> str:
                 continue
             here = fine.getpixel(at) / 255
             tone = here + contrast * (here - wide.getpixel(at) / 255)
-            top = high + (CLOTH if not dark and at[1] > COLLAR else 0)
+            top = high + (CLOTH if not dark and at[1] > COLLAR and not bare.getpixel(at) else 0)
             tone = min(1.0, max(0.0, (tone - low) / (top - low))) ** curve
             area = tone if dark else 1 - tone
             if not dark and inside.getpixel(at) < 128:
