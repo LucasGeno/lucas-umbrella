@@ -60,7 +60,7 @@ assert.doesNotMatch(html, /\b\d+ posts\b/, "no counts that go stale");
 
 // The cover and the footer.
 assert.ok(hrefs(bands[3]).includes("mailto:hi@lucasreed.me") && hrefs(bands[3]).includes("/tech/about"));
-assert.deepEqual(hrefs(section(/<footer[^>]*>([\s\S]*?)<\/footer>/)), ["/tech/projects", "/tech/writing", "/tech/about", "/tech/now", "/news/", "/tech/feed.xml"]);
+assert.deepEqual(hrefs(section(/<footer[^>]*>([\s\S]*?)<\/footer>/)), ["/tech/projects", "/tech/writing", "/tech/about", "/tech/now", "/news/", "/vierlinger/", "/tech/feed.xml"]);
 assert.doesNotMatch(html, /\u2014/, "no em-dashes");
 
 // The name is the first thing in the page, whatever the layout puts above it.
