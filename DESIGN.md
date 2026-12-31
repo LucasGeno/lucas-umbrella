@@ -114,9 +114,18 @@ them.
 - Reduced motion keeps every picture still and finished, and swaps instead of
   moving. Nothing draws while nothing changes.
 - **Landing only:** scrolling moves the pictures in the bands, both ways: the
-  grapes swing, the door opens, the bicycle rolls. They print at most 24 times a
-  second, one band at a time. Below the window a picture waits finished.
-- **Landing only:** dots go small near a mouse and spring back, at the same 24 prints a second in the bands.
+  grapes swing with its speed, the door opens, the bicycle rolls. They print at most
+  24 times a second, one band at a time. Below the window a picture waits finished.
+- **Landing only:** a picture in a band can be played with, and answers the way the
+  real thing would. Grapes are pulled, thrown and pushed; each hangs on its own
+  springs. A wheel spins and slows; a pushed bicycle rolls off one side and comes
+  back from the other. The door and the windows switch, and what a visitor sets
+  stays. Everything else ends exactly where it started, and once at rest prints nothing.
+- **Landing only:** play is never announced in words or icons. The cursor changes over
+  the ink itself, and a picture stirs once when a mouse first comes near. Words lie on
+  top of a passing picture, with an edge in the band's colour. Swipes up and down
+  scroll the page. With reduced motion only the door and the lights answer, at once.
+- **Landing only:** dots go small near a mouse and spring back, at the same 24 prints a second in the bands. A hand that holds a picture makes no dent.
 - **Landing only:** the sheet beside "More things I've built" rearranges its dots
   into the project being pointed at, tabbed to or read, in about a second. Scrolling
   chooses by what is read, not by what passes under a mouse lying still. A new

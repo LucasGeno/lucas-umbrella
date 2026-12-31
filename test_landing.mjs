@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync("index.html", "utf8");
 let clock = 1000, frames = [], timers = [], patch = 255;
-const on = {}, seen = [];
+const on = {}, seen = [], plays = [];
 const listen = (at) => (type, f) => ((at[type] ??= []).push(f));
 const fire = (type, event = {}) => { for (const f of on[type] ?? []) f(event); };
 
@@ -29,7 +29,7 @@ const makeCanvas = () => {
 const node = (extra = {}) => {
   const own = {}, classes = new Set();
   return {
-    own, children: [], dataset: {}, style: {}, offsetTop: 0, top: 0, height: 500,
+    own, children: [], dataset: {}, style: {}, offsetTop: 0, offsetLeft: 0, top: 0, height: 500,
     classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) },
     addEventListener: listen(own), closest: () => null,
     append(child) { this.children.push(child); }, appendChild(child) { this.children.push(child); return child; },
@@ -38,7 +38,7 @@ const node = (extra = {}) => {
   };
 };
 const bands = [...html.matchAll(/<section class="band( flip)?[^"]*"[^>]*>\s*<div class="art" data-picture="([^"]+)"/g)].map(([, flip, name], i) => {
-  const band = node({ top: 300 + i * 500 });
+  const band = node({ top: 300 + i * 500, dispatchEvent: (e) => plays.push(e.detail) });
   return node({ dataset: { picture: name }, closest: (s) => (s === ".band" ? band : flip ? band : null) });
 });
 const items = [...html.matchAll(/<li data-picture="([^"]+)"/g)].map(([, name], i) => node({ dataset: { picture: name }, top: 2000 + i * 200, height: 200 }));
@@ -86,6 +86,25 @@ before = printed();
 for (scrollY = 0; scrollY < 1500; scrollY += 30) { fire("scroll"); play(32); }
 play(200);
 assert.ok(allNew(before, canvases.slice(0, 3)), "scrolling moves the bands");
+
+// A picture can be played with. The page hears of it once, and once all is at rest
+// nothing is printed any more.
+const grapes = bands.findIndex((b) => b.dataset.picture === "farmcore"), house = bands.findIndex((b) => b.dataset.picture === "aslocals");
+const touch = (i, type, x, y) => { const box = bands[i].closest(".band").getBoundingClientRect(), unit = canvases[i].clientWidth / (i === grapes ? 4 / 3 : 1) / 108; for (const f of bands[i].own[type] ?? []) f({ pointerId: 1, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, timeStamp: clock, clientX: (x + 4) * unit, clientY: box.top + (y + 4) * unit }); };
+play(12000);
+before = printed();
+play(1000);
+assert.deepEqual(printed(), before, "nothing is printed while nothing moves");
+touch(grapes, "pointerdown", 50, 56); touch(grapes, "pointermove", 20, 58); play(100); touch(grapes, "pointerup", 20, 58); play(100);
+assert.ok(allNew(before, [canvases[grapes]]), "a pulled bunch is printed");
+touch(house, "pointerdown", 26, 66); touch(house, "pointerup", 26, 66); play(100);
+assert.ok(allNew(before, [canvases[house]]), "and a switched light");
+touch(house, "pointerdown", 95, 95); touch(house, "pointerup", 95, 95);
+assert.deepEqual(plays, ["farmcore", "aslocals"], "the page hears what is played with, and beside the drawing nothing is");
+play(12000);
+before = printed();
+play(1000);
+assert.deepEqual(printed(), before, "and it all comes to rest");
 
 // Scrolling chooses by the reading line, whatever lies under a mouse that is still.
 const chosen = () => items.map((i) => i.classList.contains("is-on")).indexOf(true);

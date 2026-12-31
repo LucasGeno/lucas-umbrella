@@ -18,6 +18,7 @@ dependencies.**
 | `css/home.css`, `js/home.js` | links, bar, footer, bands, theme button and wordmark, for every page |
 | `css/landing.css`, `js/landing.js` | layout of the landing page; what its pictures show and when |
 | `js/pictures.js` | the drawing for each project, keyed by `data-picture` in `index.html` |
+| `js/toys.js`, `js/play.js` | the pictures in the bands as things to play with: how grapes, bicycle and house move, and the one hand that grabs, drags, throws and taps them |
 | `js/print.js` | turns a drawing into dots on a canvas |
 | `js/sheet.js`, `js/morph.js` | the sheet that rearranges: its canvas, and the movement of its dots |
 | `js/forest.js`, `js/wood.js` | the forest: when the lynx shows itself, and the drawings. `landing.js` loads them once the reader is a window away |
@@ -70,7 +71,15 @@ and the explicit publish step.
 - The `--plaque-*` tokens also colour the shared identity chip. `home.css` must
   load after `identity-chip.css` and must not style inside `.identity-popover`.
 - A drawing in `js/pictures.js` takes `lit` (pale ink on blue) and, for the three
-  in the bands, a moment `t`. `js/landing.js` ties `t` to the scroll.
+  in the bands, the `pose` its toy in `js/toys.js` works out from the scroll, the time
+  and the hand. Toys hold no pixels and run in Node: `test_play.mjs`. Hit areas use the
+  measures exported by `js/pictures.js`, so change a shape there and nowhere else.
+- A new spring in `js/toys.js` must come to rest and stay stable when shaken: the test
+  does it. Grapes that lock past each other are freed by the net letting go after 4s.
+- A band fires `played` (bubbles, `detail` is the picture's name) once for each grab,
+  push or switch by a visitor, not for scrolling or the first stir.
+- The canvas of the grapes is a third wider than its box, to the left, so they can swing
+  out: `ROOM` in `js/landing.js`, `WIDEST` in `js/print.js` and `css/landing.css` agree on it.
 - `home.js` fires `recolour` on `document` when the theme changes; `landing.js`
   prints again. Canvases do not follow CSS colours by themselves.
 - Bands have minimum heights, never fixed ones: they clip, so text that grows would
