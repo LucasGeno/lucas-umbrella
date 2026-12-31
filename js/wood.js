@@ -1,7 +1,10 @@
-// The drawings for the forest near the end of the page (js/forest.js prints them): a
-// wood with a dark place under its trees, the eyes in it, and the lynx they belong to.
+// The drawings for the forest near the end of the page (js/forest.js prints them): one
+// for each depth of the wood, the eyes in the dark under it, and the lynx they belong to.
 // Opacity is ink, as in js/pictures.js. Things are described by how dark they are, and
 // `lit` prints their lights instead. The light falls from the upper left.
+// With `lit` set to COVER a drawing gives what it hides of the things behind it.
+export const COVER = "cover";
+export const MARGIN = 96;       // px drawn past every edge, for the layers to slide by
 const TAU = Math.PI * 2;
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const ease = (t, a = 0, b = 1) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -70,6 +73,7 @@ const glow = (g, x, y, r, ...stops) => {
 
 // ---- pens: one ink on two papers ----
 const pens = (g, lit) => {
+  const all = lit === COVER, none = () => {};
   const put = (over, how, p, style) => {
     g.globalCompositeOperation = over ? "source-over" : "destination-out";
     g.fillStyle = g.strokeStyle = typeof style === "number" ? black(style) : style;
@@ -77,7 +81,10 @@ const pens = (g, lit) => {
     g.globalCompositeOperation = "source-over";
   };
   const line = (over, p, w, k) => { g.lineWidth = w; g.lineCap = g.lineJoin = "round"; put(over, "stroke", p, k); };
-  const cut = (p, gap = 0) => { put(false, "fill", p, 1); if (gap) line(false, p, gap * 2, 1); };
+  const cut = (p, gap = 0) => { put(all, "fill", p, 1); if (gap) line(all, p, gap * 2, 1); };
+  const inside = (p, draw) => { g.save(); g.clip(p); draw(); g.restore(); };
+  // Everything that is there covers, whatever its tone; the dark covers as far as it is dark.
+  if (all) return { cut, lay: (p) => cut(p), solid: (p) => cut(p), dark: (p, k) => put(true, "fill", p, k), light: none, darkLine: none, lightLine: none, inside };
   return {
     cut,
     /** Replaces what is there with a shape this dark. */
@@ -88,12 +95,12 @@ const pens = (g, lit) => {
     light: (p, k) => put(lit, "fill", p, k),
     darkLine: (p, w, k) => line(!lit, p, w, k),
     lightLine: (p, w, k) => line(lit, p, w, k),
-    inside: (p, draw) => { g.save(); g.clip(p); draw(); g.restore(); },
+    inside,
   };
 };
 /** Only clears, this much wider than the outlines: a bare edge to stand in. */
-const cutter = (g, wide) => {
-  const none = () => {}, { cut } = pens(g, false);
+const cutter = (g, wide, lit) => {
+  const none = () => {}, { cut } = pens(g, lit);
   return { cut: (p) => cut(p, wide), lay: none, solid: none, dark: none, light: none, darkLine: none, lightLine: none, inside: none };
 };
 
@@ -135,80 +142,87 @@ function spruce(g, { x, base, height, seed, lit, tiers = 12, shade = 0, from = 0
   g.restore();
 }
 
-/** Two far ridges, each a comb of small pointed trees. A phone has room for one. */
-function drawRidges(g, { w, h, top, floor, narrow }) {
-  for (const [up, size, tone, seed] of narrow ? [[0.94, 0.2, 0.22, 3]] : [[0.97, 0.12, 0.2, 3], [0.82, 0.19, 0.38, 9]]) {
-    const r = random(seed), ridge = [[-20, h]];
-    for (let x = -20; x < w + 20;) {
-      const tree = size * (floor - top(x)) * (0.8 + r() * 0.5), wide = tree * 0.44, y = floor - (floor - top(x + wide / 2)) * (up - 0.03 * Math.sin((x / w) * 7 + seed)) + tree;
-      for (const [a, b] of [[0, 0.1], [0.24, 0.42], [0.18, 0.44], [0.5, 1], [0.82, 0.44], [0.76, 0.42]]) ridge.push([x + wide * a, y - tree * b]);
-      x += wide;
-    }
-    pens(g, false).solid(path([...ridge, [w + 20, h]]), tone);
+/** A far ridge, a comb of small pointed trees: 0 is the farthest. */
+export function drawRidge(g, { w, h, top, floor, narrow, lit }, which) {
+  const [up, size, tone, seed] = [[0.97, narrow ? 0.17 : 0.12, 0.2, 3], [0.82, 0.19, 0.38, 9]][which];
+  const r = random(seed), end = h + MARGIN, ridge = [[-MARGIN, end]];
+  for (let x = -MARGIN; x < w + MARGIN;) {
+    const tree = size * (floor - top(x)) * (0.8 + r() * 0.5), wide = tree * 0.44, y = floor - (floor - top(x + wide / 2)) * (up - 0.03 * Math.sin((x / w) * 7 + seed)) + tree;
+    for (const [a, b] of [[0, 0.1], [0.24, 0.42], [0.18, 0.44], [0.5, 1], [0.82, 0.44], [0.76, 0.42]]) ridge.push([x + wide * a, y - tree * b]);
+    x += wide;
   }
+  pens(g, lit).solid(path([...ridge, [w + MARGIN, end]]), tone);
 }
 
-/** Where pale ink prints the lights, the clearing in front has some. */
-function drawGround(g, { w, h, floor }) {
-  g.globalCompositeOperation = "destination-over";
-  g.fillStyle = fade(g, 0, floor, 0, h, 0.42, 0);
-  g.fillRect(0, floor, w, h - floor);
+/** The trees behind the edge of the wood, paler for being further off. */
+export function drawBack(g, { w, top, floor, cat, lit }) {
+  const rnd = random(5), room = (x) => floor - top(x), tall = room(cat.x);
+  for (let x = -MARGIN, i = 0; x < w + MARGIN; x += tall * (0.15 + rnd() * 0.1), i++) {
+    spruce(g, { x, base: floor, height: room(x) * (0.7 + rnd() * 0.2), seed: 40 + i, lit, shade: 0.12, from: 0.3 });
+  }
+  if (lit === COVER) return;
+  g.globalCompositeOperation = "destination-out"; // the air between
+  g.fillStyle = black(0.34);
+  g.fillRect(-MARGIN, -MARGIN, w + 2 * MARGIN, floor + 2 * MARGIN);
   g.globalCompositeOperation = "source-over";
 }
 
-/** Everything but the lynx. `top(x)` is how high the trees may reach, `floor` where the
- *  clearing in front of them starts, and `cat` where the lynx sits. */
+/** The clearing in front. Where pale ink prints the lights, it has some. */
+function drawGround(g, { w, h, floor, lit }) {
+  if (!lit) return;
+  g.globalCompositeOperation = "destination-over";
+  g.fillStyle = lit === COVER ? black(1) : fade(g, 0, floor, 0, h, 0.42, 0);
+  g.fillRect(-MARGIN, floor, w + 2 * MARGIN, h + MARGIN - floor);
+  g.globalCompositeOperation = "source-over";
+}
+
+/** The edge of the wood, where the lynx sits. `top(x)` is how high the trees may reach,
+ *  `floor` where the clearing in front of them starts, and `cat` where the lynx sits. */
 export function drawWood(g, scene) {
-  const { w, h, top, floor, cat, lit, narrow } = scene, room = (x) => floor - top(x), rnd = random(12), tall = room(cat.x), eyes = cat.y - cat.size * 0.68;
-  drawRidges(g, scene);
-  g.clearRect(0, floor, w, h);
-  // The edge of the wood, in its own shade, and closer together where the lynx sits. Its
-  // lower boughs would be lost in the dark.
-  const by = (x) => Math.exp(-(((x - cat.x) / cat.size / 0.55) ** 2));
-  for (let x = -10, i = 0; x < w + 30; x += tall * (0.11 + rnd() * 0.08) * (1 - 0.45 * by(x)), i++) {
-    spruce(g, { x, base: floor, height: Math.min(room(x) * 0.88, room(x) * (0.58 + rnd() * 0.24) * (1 - by(x)) + cat.size * (1 + rnd() * 0.16) * by(x)), seed: 90 + i, lit, shade: 0.72 + 0.2 * by(x), from: 0.36 });
+  const { w, h, top, floor, cat, lit } = scene, room = (x) => floor - top(x), rnd = random(12), tall = room(cat.x);
+  // In its own shade. Its lower boughs would be lost in the dark.
+  for (let x = -MARGIN, i = 0; x < w + MARGIN; x += tall * (0.11 + rnd() * 0.08), i++) {
+    spruce(g, { x, base: floor, height: room(x) * (0.56 + rnd() * 0.24), seed: 90 + i, lit, shade: 0.74, from: 0.36 });
   }
   // Under the boughs it is dark, down to a ragged edge.
-  const pen = pens(g, lit), edge = [[w + 20, -9], [-20, -9]];
-  for (let x = -20; x < w + 20; x += 9) edge.push([x, floor + rnd() * 8 + 4 * Math.sin(x / 60)]);
+  const pen = pens(g, lit), edge = [[w + MARGIN, -MARGIN], [-MARGIN, -MARGIN]];
+  for (let x = -MARGIN; x < w + MARGIN + 9; x += 9) edge.push([x, floor + rnd() * 8 + 4 * Math.sin(x / 60)]);
   pen.inside(path(edge), () => {
-    for (let x = -6; x < w; x += 6) {
-      const up = Math.max(room(x) * (0.44 + 0.03 * Math.sin(x / tall * 9) + 0.02 * Math.sin(x / tall * 21 + 2)), by(x) * (floor - eyes + cat.size * (0.17 + 0.04 * Math.sin(x / 11) + 0.03 * Math.sin(x / 5))));
+    for (let x = -MARGIN; x < w + MARGIN; x += 6) {
+      const wave = 0.03 * Math.sin(x / tall * 9) + 0.02 * Math.sin(x / tall * 21 + 2), by = Math.exp(-(((x - cat.x) / cat.size / 0.85) ** 4));
+      const up = Math.max(room(x) * (0.44 + wave), by * Math.min(cat.size * 1.02 + room(x) * wave, room(x) * 0.8)); // over the lynx's eyes, and under the tree tops
       pen.dark(path([[x, floor - up], [x + 6.4, floor - up], [x + 6.4, h], [x, h]]), fade(g, 0, floor - up, 0, floor - up * 0.78, 0, 1));
+      pen.dark(path([[x - 1, floor - up * 0.74], [x + 7, floor - up * 0.74], [x + 7, h], [x - 1, h]]), 1); // no seams
     }
     // Trunks stand in it, each with a little light down its left side.
-    for (let x = rnd() * 40; x < w; x += tall * (0.05 + rnd() * 0.18)) {
+    for (let x = rnd() * 40 - MARGIN; x < w + MARGIN; x += tall * (0.05 + rnd() * 0.18)) {
       const wide = tall * (0.012 + rnd() * 0.02), lean = (rnd() - 0.5) * 14, k = 0.2 + rnd() * 0.4;
-      if (Math.abs(x - cat.x) < cat.size * 0.34) continue; // never across the eyes
+      if (Math.abs(x - cat.x - cat.size * 0.08) < cat.size * 0.24) continue; // never across the eyes
       pen.light(path([[x + lean, floor - room(x)], [x + lean + wide * 0.5, floor - room(x)], [x + wide * 0.6, floor + 12], [x - wide * 0.15, floor + 12]]), fade(g, 0, floor - room(x) * 0.42, 0, floor, 0, k, k * 0.8));
     }
   });
-  if (lit) drawGround(g, scene);
-  // A few trees stand forward in the light, clear of the lynx.
-  for (const [x, k, seed] of narrow ? [[0.03, 0.9, 3], [0.98, 0.9, 6]] : [[0.03, 0.96, 3], [0.955, 0.95, 6]]) {
+  drawGround(g, scene);
+}
+
+/** A few trees stand forward in the light, clear of the lynx. */
+export function drawNear(g, { w, h, top, floor, lit, narrow }) {
+  for (const [x, k, seed] of narrow ? [[0.03, 0.86, 3], [0.98, 0.9, 6]] : [[0.03, 0.9, 3], [0.955, 0.95, 6]]) {
     const base = floor + (h - floor) * (0.2 + 0.4 * k);
     spruce(g, { x: x * w, base, height: (base - top(x * w)) * k, seed, tiers: narrow ? 10 : 17, lit });
   }
 }
 
-/** What opens round the lynx: the ridges behind, going down into mist, and on pale paper
- *  some trunks further in. */
+/** What opens round the lynx: mist, which lets a little through of the trees that slide by
+ *  behind it, and on pale paper some trunks further in. */
 export function drawClearing(g, scene) {
-  const { h, floor, top, cat: { x, size }, lit, narrow } = scene, left = x - size * 1.2;
-  const pen = pens(g, lit), down = (y) => path([[left, 0], [left + size * 2.4, 0], [left + size * 2.4, y], [left, y]]), here = down(floor);
-  pen.cut(down(h)); // the feet of the trees in front too
-  pen.inside(here, () => {
-    drawRidges(g, scene);
-    g.globalCompositeOperation = "destination-out";
-    g.fillStyle = fade(g, 0, top(x), 0, floor, 0, 0.6, narrow ? 0.8 : 0.88); // never all of it, or the mist would end in a line
-    g.fill(here);
-    g.globalCompositeOperation = "source-over";
-  });
-  if (lit) return drawGround(g, scene);
-  for (const [at, wide, k] of [[-0.84, 0.05, 0.5], [-0.7, 0.022, 0.3], [-0.41, 0.036, 0.34], [0.34, 0.022, 0.26], [0.5, 0.046, 0.42], [0.8, 0.034, 0.45]]) {
-    const l = x + at * size, r = l + wide * size, high = top(l) + size * 0.1;
-    pen.dark(path([[l + 2, high], [r - 2, high], [r + 1, floor + 3], [l - 1, floor + 3]]), fade(g, 0, high, 0, high + size * 0.4, 0, k));
+  const { floor, top, cat: { x, size }, lit } = scene, left = x - size * 1.2, high = floor - size * 1.5;
+  const pen = pens(g, lit), box = (l, r, y) => path([[l, y], [r, y], [r, floor + 3], [l, floor + 3]]);
+  if (lit === COVER) pen.dark(box(left, left + size * 2.4, high), fade(g, 0, high, 0, floor, 0, 0.7, 0.88)); // never all of it, or the mist would end in a line
+  if (lit !== true) for (const [at, wide, k] of [[-0.84, 0.05, 0.5], [-0.7, 0.022, 0.3], [-0.41, 0.036, 0.34], [0.34, 0.022, 0.26], [0.5, 0.046, 0.42], [0.8, 0.034, 0.45]]) {
+    const l = x + at * size, y = Math.max(high, top(l) + size * 0.34); // never above the ridges, not even when they are low
+    pen.dark(box(l, l + wide * size, y), fade(g, 0, y, 0, y + size * 0.5, 0, k));
   }
+  drawGround(g, scene);
 }
 
 /** Two eyes in the dark, where the lynx's own are. */
@@ -226,8 +240,9 @@ export function drawEyes(g, { cat: { x, y, size }, lit }, look, blink) {
 const COAT = 0.36, ALL = [[-300, -300], [300, -300], [300, 300], [-300, 300]];
 
 // The face from the front. (0, 0) is between the eyes; about 118 wide, from the tips of
-// the tufts at y = -96 to the points of the ruff at y = 68. `turn` moves the features round.
-function face(g, pen, lit, look, blink) {
+// the tufts at y = -96 to the points of the ruff at y = 68. `turn` moves the features round. `grain` is how far
+// apart the dots will be: nothing that matters is drawn finer.
+function face(g, pen, lit, grain, look, blink) {
   const turn = look * 0.45, T = turn * 11, all = path(ALL);
   const both = (draw) => { draw(-1); draw(1); };
   const X = (s, x) => s * x * (1 - s * turn * 0.16); // the far side narrows
@@ -278,19 +293,19 @@ function face(g, pen, lit, look, blink) {
   // the inner corner low, the upper lid nearly straight: a steady look. Larger than a
   // lynx has them, so that each keeps a few pale dots round its pupil.
   both((s) => {
-    const x = T + s * 19.5 * (1 - s * turn * 0.12), y = -2, o = 1 - blink;
+    const x = T + s * 19.5 * (1 - s * turn * 0.12), y = -2, o = 1 - blink, more = clamp(grain - 3, 0, 3);
     const lid = (big) => {
       const inner = [x - s * (12 + big * 1.4), y + 6 + big * 0.7], outer = [x + s * (12 + big), y - 4.5 + blink * 5];
       return path([...spline([inner, [x - s * 5, y - (4 + big) * o + 4.5 * blink], [x + s * 5, y - (7 + big) * o + 3.5 * blink], outer]), ...spline([outer, [x + s * 6.5, y + 5.5 + big], [x - s * 3.5, y + 8 + big], inner])]);
     };
-    pen.dark(lid(3.6), 1);
+    pen.dark(lid(more + grain * 0.95), 1);
     pen.darkLine(open([x - s * 14, y + 8], [x - s * 13, y + 16]), 3, 0.85);
     pen.darkLine(open([x + s * 13, y - 3], [x + s * 19, y + 2]), 2.6, 0.7);
     if (o < 0.15) return;
     // No white shows in a cat's eye: a pale iris fills it, and a dark pupil tells where it looks.
-    const eye = lid(0);
+    const eye = lid(more);
     pen.lay(eye, 0);
-    pen.inside(eye, () => pen.dark(path(oval(x + look * 4, y + 0.5, 3.4, 5.2)), 1));
+    pen.inside(eye, () => pen.dark(path(oval(x + look * 4, y + 0.5, Math.max(3.4, grain * 0.62), Math.max(5.2, grain * 0.8))), 1));
   });
 }
 
@@ -338,12 +353,13 @@ const onLynx = (g, { x, y, size }, draw) => {
   draw();
   g.restore();
 };
-const head = (g, ...how) => { g.translate(9, -77); g.scale(0.37, 0.37); face(g, ...how); };
+const HEAD = 0.43; // a little large for its body, so that its face has dots enough
+const head = (g, pen, { cat, lit }, look, blink) => { g.translate(9, -77); g.scale(HEAD, HEAD); face(g, pen, lit, ((cat.pitch * 113) / cat.size) / HEAD, look, blink); };
 /** All of it but the head, which leaves room for one. */
-export function drawBody(g, { cat, lit }) {
-  const edge = cutter(g, 4);
-  onLynx(g, cat, () => { body(g, edge, lit); head(g, edge, lit, 0, 0); });
+export function drawBody(g, scene) {
+  const { cat, lit } = scene, edge = cutter(g, 4, lit);
+  onLynx(g, cat, () => { body(g, edge, lit); head(g, edge, scene, 0, 0); });
   onLynx(g, cat, () => body(g, pens(g, lit), lit));
 }
 /** look -1..1 is to the reader's left or right; blink 1 is shut. */
-export const drawHead = (g, { cat, lit }, look, blink) => onLynx(g, cat, () => head(g, pens(g, lit), lit, look, blink));
+export const drawHead = (g, scene, look, blink) => onLynx(g, scene.cat, () => head(g, pens(g, scene.lit), scene, look, blink));

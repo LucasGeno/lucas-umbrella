@@ -21,7 +21,7 @@ dependencies.**
 | `js/toys.js`, `js/play.js` | the pictures in the bands as things to play with: how grapes, bicycle and house move, and the one hand that grabs, drags, throws and taps them |
 | `js/print.js` | turns a drawing into dots on a canvas |
 | `js/sheet.js`, `js/morph.js` | the sheet that rearranges: its canvas, and the movement of its dots |
-| `js/forest.js`, `js/wood.js` | the forest: when the lynx shows itself, and the drawings. `landing.js` loads them once the reader is a window away |
+| `js/forest.js`, `js/wood.js` | the forest: its sliding depths, when the lynx shows itself, and the drawings. `landing.js` loads them once the reader is a window away |
 | `css/share-card.png`, `css/touch-icon.png` | link preview (1200x630) and home-screen icon |
 | `css/portrait-{light,dark}.svg` | the dotted portrait for blue ink on light paper and for pale ink on blue, used as CSS masks; rebuilt from `portrait.png` by `build-portrait.py` |
 | `css/crossing.css` | the dots between this page and `/tech`, which links the same file: publish here before `/tech` relies on a change; edges printed by `build-crossing.mjs` |
@@ -94,8 +94,11 @@ and the explicit publish step.
   is also there without scripts, closes the space kept for them.
 - Printing dots is the slow part. Bands take turns at 24 prints a second at most;
   measure scrolling with the CPU slowed 4 times before adding more.
-- The forest is printed once; only the oval of dots round the lynx is printed again. Its
-  drawings depend on where the words end, so `js/forest.js` measures them, and draws
+- The forest has far too many dots to draw as circles at every print. `js/forest.js` draws
+  each depth once, keeps it as numbers (ink, and how much it hides), looks those up under
+  each dot, and changes only the pixels of the dots whose size changed. A depth that goes
+  further than `MARGIN` in `js/wood.js` would show its edge.
+- The forest's drawings depend on where the words end, so `js/forest.js` measures them, and draws
   nothing when there is no room: a wood of no height made the loops in `js/wood.js` endless.
 - The wordmark's box ends at its baseline so it can stand on a band of the same
   colour. A change to `--letter`, its height or its line height shows as a gap or a cut.
