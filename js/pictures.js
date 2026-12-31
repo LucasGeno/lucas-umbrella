@@ -1,7 +1,8 @@
 // One picture per project, drawn in a 100 x 100 box. Opacity is ink: 1 prints
 // solid, 0 prints nothing. `lit` is true for pale ink on blue, which prints the
 // lights instead of the shadows, so round things are lit from the same side.
-// The first three also take a moment, `t`, which js/landing.js ties to scrolling.
+// The first three also take a `pose`, which js/toys.js works out: they can be played
+// with, and move with the scroll. Their measures are shared, so a hand feels what it sees.
 const TAU = Math.PI * 2;
 const ink = (g, amount) => {
   g.fillStyle = g.strokeStyle = `rgb(0 0 0 / ${amount})`;
@@ -27,13 +28,6 @@ const disc = (g, x, y, r) => {
   g.fill();
 };
 
-/** 0 before a, 1 after b, eased in between. */
-const ease = (t, a, b) => {
-  const x = Math.min(1, Math.max(0, (t - a) / (b - a)));
-  return x * x * (3 - 2 * x);
-};
-/** Rises over a-b, holds, falls over c-d. */
-const swell = (t, a, b, c, d) => ease(t, a, b) - ease(t, c, d);
 /** A solid shape with a bare edge around it, so it stands clear of what is behind. */
 const block = (g, x, y, w, h, r, amount, gap = 0) => {
   const around = new Path2D(), shape = new Path2D();
@@ -67,53 +61,66 @@ function grape(g, x, y, r, lit) {
   g.fill(ball);
 }
 
+// The bunch at rest: the peg it hangs from, two joints of the stem, the leaf's tip, and
+// then the grapes, row by row, as [x, y, radius]. No two hang quite alike.
+const ROWS = [[5, 30], [6, 43], [5, 56], [4, 69], [3, 82], [1, 95]];
+export const BUNCH = [[55, 2], [50, 12], [52, 24], [84, 10]];
+for (const [n, y] of ROWS) for (let i = 0; i < n; i++) {
+  const seed = BUNCH.length, off = (k) => Math.sin(seed * k);
+  BUNCH.push([50 + (i - (n - 1) / 2) * 15.4 + 0.9 * off(12.9), y + 1.1 * off(78.2), 8.3 + 0.35 * off(37.7)]);
+}
+const LEAF = [53, 15]; // where it grows from the stem
+
+// The house: its windows as [x, y, width, height], and the door on its right post,
+// which swings towards you. `x` is its free edge, `near` how much larger that stands.
+export const PANES = { up: [43, 28, 14, 13], side: [19, 58, 14, 16] };
+export const doorway = (open) => {
+  const angle = open * 2.614;
+  return { x: 60 - 22 * Math.cos(angle), near: 8 * Math.sin(angle) };
+};
+
+// The bicycle: its hubs, how large a wheel is, and its tubes from end to end.
+export const HUBS = [[21, 64], [79, 64]];
+export const WHEEL = 19;
+export const FRAME = [
+  [[21, 64], [38, 34], [68, 34], [48, 64], [21, 64]],
+  [[48, 64], [35, 26]],
+  [[79, 64], [66, 22], [76, 20]],
+  [[28, 25], [41, 25]],
+];
+
 export const pictures = {
-  // A bunch of grapes under its leaf. It swings on its stem, and rests at 0 and 1.
-  farmcore(g, lit, t) {
-    const swing = Math.sin(t * TAU * 2) * swell(t, 0, 0.12, 0.7, 1);
-    g.translate(54, 2);
-    g.rotate(swing * 0.13);
-    g.translate(-54, -2);
+  // A bunch of grapes under its leaf. `at` says where each part of BUNCH hangs now.
+  farmcore(g, lit, at) {
+    const [peg, bend, end, tip] = at;
     ink(g, 1);
-    g.lineCap = "round";
-    line(g, 3.4, [
-      [52, 24],
-      [50, 12],
-      [55, 2],
-    ]);
+    g.lineCap = g.lineJoin = "round";
+    // The stem ends inside the middle grape of the top row, so it follows the bunch.
+    line(g, 3.4, [at[6], end, bend, peg].map(({ x, y }) => [x, y]));
+    g.save();
+    // The leaf keeps its place on the stem and turns to where its tip is.
+    g.translate(LEAF[0] + bend.x - BUNCH[1][0], LEAF[1] + bend.y - BUNCH[1][1]);
+    g.rotate(Math.atan2(tip.y - bend.y, tip.x - bend.x) - Math.atan2(BUNCH[3][1] - BUNCH[1][1], BUNCH[3][0] - BUNCH[1][0]));
+    g.translate(-LEAF[0], -LEAF[1]);
     ink(g, lit ? 0.55 : 0.75);
     g.fill(new Path2D("M53 15C60 2 76-3 95 4 94 20 82 30 66 27 60 26 56 22 53 15Z"));
-    erase(g, () =>
-      line(g, 1.8, [
-        [53, 15],
-        [84, 10],
-      ]),
-    );
-    const rows = [
-      [5, 30],
-      [6, 43],
-      [5, 56],
-      [4, 69],
-      [3, 82],
-      [1, 95],
-    ];
-    // Lower rows lag a little behind the stem, the way a real bunch does.
-    rows.forEach(([n, y], row) => {
-      const lag = Math.sin((t - row * 0.012) * TAU * 2) * swell(t, 0, 0.12, 0.7, 1) * row * 0.7;
-      for (let i = 0; i < n; i++) grape(g, 50 - lag + (i - (n - 1) / 2) * 15.4, y, 8.3, lit);
-    });
+    erase(g, () => line(g, 1.8, [LEAF, [84, 10]]));
+    g.restore();
+    for (let i = 4; i < at.length; i++) grape(g, at[i].x, at[i].y, BUNCH[i][2], lit);
   },
 
-  // AsLocals: a home. The lights come on, one by one, and the door opens: 0 to 1.
-  aslocals(g, lit, t) {
+  // AsLocals: a home. `door` is how far it stands open, `up` and `side` how bright
+  // the windows are, all from 0 to 1.
+  aslocals(g, lit, { door: open, up, side }) {
     const gap = (path) =>
       erase(g, () => {
         g.lineWidth = 5;
         g.stroke(path);
       });
-    const pane = (path, unlit) => {
+    const pane = ([x, y, w, h], light) => {
+      const path = new Path2D(`M${x} ${y}h${w}v${h}h${-w}Z`);
       cut(g, path);
-      ink(g, lit ? 1 - unlit : unlit);
+      ink(g, lit ? light : 1 - light);
       g.fill(path);
     };
     g.lineJoin = g.lineCap = "round";
@@ -125,13 +132,10 @@ export const pictures = {
     gap(roof);
     ink(g, 1);
     g.fill(roof);
-    pane(new Path2D("M43 28H57V41H43Z"), 1 - ease(t, 0.09, 0.22));
-    pane(new Path2D("M19 58H33V74H19Z"), 1 - ease(t, 0.22, 0.36));
-    pane(new Path2D("M38 54H60V97H38Z"), 0);
-    // The door hangs on its right post and swings towards you.
-    const angle = ease(t, 0.27, 0.95) * 2.614,
-      x = 60 - 22 * Math.cos(angle),
-      near = 8 * Math.sin(angle);
+    pane(PANES.up, up);
+    pane(PANES.side, side);
+    pane([38, 54, 22, 43], 1);
+    const { x, near } = doorway(open);
     const door = new Path2D(`M60 54 ${x} ${54 - near}V${97 + near * 1.5}L60 97Z`);
     gap(door);
     cut(g, door);
@@ -139,28 +143,28 @@ export const pictures = {
     g.fill(door);
   },
 
-  // What the shops sell: a bicycle. `t` is how far the wheels have turned.
-  importer(g, _lit, t) {
+  // What the shops sell: a bicycle. Of each wheel, `turn` is how far round it is, and
+  // `blur` how far its spokes have run together.
+  importer(g, _lit, wheels) {
     g.lineCap = g.lineJoin = "round";
-    for (const x of [21, 79]) {
+    HUBS.forEach(([x, y], i) => {
+      const { turn, blur } = wheels[i];
       ink(g, 1);
       g.lineWidth = 4;
       g.beginPath();
-      g.arc(x, 64, 19, 0, 7);
+      g.arc(x, y, WHEEL, 0, 7);
       g.stroke();
-      ink(g, 0.45);
+      if (blur) { ink(g, 0.13 * blur); disc(g, x, y, 17); }
+      ink(g, 0.45 * (1 - 0.72 * blur));
       for (let a = 0; a < 6; a++) {
-        const c = 17 * Math.cos(a * 0.5236 + t);
-        const s = 17 * Math.sin(a * 0.5236 + t);
-        line(g, 1.2, [[x - c, 64 - s], [x + c, 64 + s]]);
+        const c = 17 * Math.cos(a * 0.5236 + turn);
+        const s = 17 * Math.sin(a * 0.5236 + turn);
+        line(g, 1.2, [[x - c, y - s], [x + c, y + s]]);
       }
       ink(g, 1);
-      disc(g, x, 64, 2.6);
-    }
-    line(g, 3.6, [[21, 64], [38, 34], [68, 34], [48, 64]], true);
-    line(g, 3.6, [[48, 64], [35, 26]]);
-    line(g, 3.6, [[79, 64], [66, 22], [76, 20]]);
-    line(g, 4.6, [[28, 25], [41, 25]]);
+      disc(g, x, y, 2.6);
+    });
+    FRAME.forEach((tube, i) => line(g, i === 3 ? 4.6 : 3.6, tube, !i));
     disc(g, 48, 64, 5);
   },
 

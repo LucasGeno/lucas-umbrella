@@ -40,7 +40,15 @@
 .band { position: relative; overflow: clip; display: grid; align-items: center; padding: var(--plaque-s-5) var(--home-gutter); }
 .art { position: absolute; aspect-ratio: 1; color: var(--mark); }
 .art canvas, .sheet canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* The pictures can be played with. A swipe up or down still scrolls, two fingers still zoom. */
+.art { touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; }
+.art.can-grab { cursor: grab; }
+.art.can-press { cursor: pointer; }
+.art.is-held { cursor: grabbing; }
+.band--farmcore .art canvas { left: calc(-100% / 3); width: calc(400% / 3); } /* room to swing out; ROOM in js/landing.js */
 .say { position: relative; z-index: 2; width: 41cqi; } /* over the wordmark, should its line grow */
+/* A bicycle that rolls by, or a bunch that swings out, passes behind the words: an edge of the band's own colour keeps them legible. */
+:is(.band--farmcore, .band--importer) .say { text-shadow: 3px 0 0 var(--field), -3px 0 0 var(--field), 0 3px 0 var(--field), 0 -3px 0 var(--field), 2px 2px 0 var(--field), -2px 2px 0 var(--field), 2px -2px 0 var(--field), -2px -2px 0 var(--field); }
 :is(.band h3, .forest h2) { margin: 10px 0 18px; font-size: clamp(34px, 5.1cqi, 100px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
 .home :is(.band h3, .forest h2) a { text-decoration-thickness: 0.05em; text-underline-offset: 0.13em; }
 .home :is(.band h3, .forest h2) a:hover { text-decoration-thickness: 0.09em; }
@@ -90,6 +98,10 @@
 .forest h2 { margin-top: 0; }
 .forest h2 a { scroll-margin-bottom: 55svh; } /* a tab to it brings the lynx into the window too */
 .forest .say p { max-width: min(30em, 50cqi); }
+
+/* ---- the lynx that walks along the lower edge of the window, once (js/stroll.js) ---- */
+.stroll { position: fixed; inset: auto 0 0; z-index: 3; overflow: clip; pointer-events: none; }
+.stroll canvas { display: block; color: var(--home-blue); outline-color: var(--plaque-paper); } /* its ink, and the paper it is cut from */
 
 /* ---- back cover ---- */
 .band--cover { min-height: max(600px, 46cqi); }
@@ -191,13 +203,14 @@
 .no-pictures .more { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "list" "all"; }
 @media (forced-colors: active) {
   .art, .sheet, .wood { forced-color-adjust: none; color: CanvasText; }
+  .stroll canvas { forced-color-adjust: none; color: CanvasText; outline-color: Canvas; }
   .bust, .cover-face { forced-color-adjust: none; background: CanvasText; -webkit-mask-image: url("portrait-light.svg"); mask-image: url("portrait-light.svg"); }
 }
 @media (forced-colors: active) and (prefers-color-scheme: dark) {
   .bust, .cover-face { -webkit-mask-image: url("portrait-dark.svg"); mask-image: url("portrait-dark.svg"); }
 }
 @media print {
-  .art, .sheet, .wood, .bust, .cover-face { display: none; }
+  .art, .sheet, .wood, .stroll, .bust, .cover-face { display: none; }
   .forest { min-height: 0; padding-block: var(--plaque-s-4); break-inside: avoid; }
   .band.band { min-height: 0; padding-block: var(--plaque-s-4); break-inside: avoid; }
   :is(.more, .writing) li { break-inside: avoid; }

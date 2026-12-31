@@ -4,17 +4,18 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync("index.html", "utf8");
-let clock = 1000, frames = [], timers = [], patch = 255;
-const on = {}, seen = [];
+let clock = 1000, frames = [], timers = [], patch = 255, strolls = 0, crosses;
+const on = {}, seen = [], plays = [], reduced = { matches: false, addEventListener() {} };
 const listen = (at) => (type, f) => ((at[type] ??= []).push(f));
 const fire = (type, event = {}) => { for (const f of on[type] ?? []) f(event); };
 
 // A canvas that counts what is asked of it.
 const makeCanvas = () => {
-  const count = { dots: 0, fills: 0, open: 0 };
+  const count = { dots: 0, fills: 0, open: 0, least: 99 }; // `least` is the smallest dot of the last print
   const pen = new Proxy({}, {
     get: (_, key) => (...a) => {
-      if (key === "arc") { count.dots++; count.open++; }
+      if (key === "arc") { count.dots++; count.open++; count.least = Math.min(count.least, a[2]); }
+      if (key === "clearRect") count.least = 99;
       if (key === "fill") { count.fills++; count.open = 0; }
       if (key === "createRadialGradient") return { addColorStop() {} };
       if (key !== "getImageData") return;
@@ -29,7 +30,7 @@ const makeCanvas = () => {
 const node = (extra = {}) => {
   const own = {}, classes = new Set();
   return {
-    own, children: [], dataset: {}, style: {}, offsetTop: 0, top: 0, height: 500,
+    own, children: [], dataset: {}, style: {}, offsetTop: 0, offsetLeft: 0, top: 0, height: 500,
     classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) },
     addEventListener: listen(own), closest: () => null,
     append(child) { this.children.push(child); }, appendChild(child) { this.children.push(child); return child; },
@@ -38,7 +39,7 @@ const node = (extra = {}) => {
   };
 };
 const bands = [...html.matchAll(/<section class="band( flip)?[^"]*"[^>]*>\s*<div class="art" data-picture="([^"]+)"/g)].map(([, flip, name], i) => {
-  const band = node({ top: 300 + i * 500 });
+  const band = node({ top: 300 + i * 500, dispatchEvent: (e) => plays.push(e.detail) });
   return node({ dataset: { picture: name }, closest: (s) => (s === ".band" ? band : flip ? band : null) });
 });
 const items = [...html.matchAll(/<li data-picture="([^"]+)"/g)].map(([, name], i) => node({ dataset: { picture: name }, top: 2000 + i * 200, height: 200 }));
@@ -48,16 +49,16 @@ const root = node({ dataset: { theme: "light" } });
 const lists = { ".art": bands, ".more [data-picture]": items };
 Object.assign(globalThis, {
   scrollY: 0, innerHeight: 800, innerWidth: 1200, devicePixelRatio: 1,
-  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  matchMedia: (q) => (q.includes("reduced-motion") ? reduced : { matches: false, addEventListener() {} }),
   getComputedStyle: () => ({ color: "blue", position: "static" }),
   Path2D: class { arc() {} roundRect() {} },
-  IntersectionObserver: class { constructor(f) { this.f = f; } observe(target) { if (target === woods) far.push(this.f); else { seen.push(target); this.f([{ target, isIntersecting: true }]); } } disconnect() { far.length = 0; } },
+  IntersectionObserver: class { constructor(f) { this.f = f; } observe(target) { if (target === woods) far.push(this.f); else { seen.push(target); if (bands.some((b) => b.closest(".band") === target)) crosses = this.f; this.f([{ target, isIntersecting: true }]); } } disconnect() { far.length = 0; } },
   ResizeObserver: class { observe() {} },
   requestAnimationFrame: (f) => frames.push(f), cancelAnimationFrame: () => { frames = []; },
   setTimeout: (f) => timers.push(f), clearTimeout: () => { timers = []; },
   addEventListener: listen(on),
   document: {
-    documentElement: root, body: node(), addEventListener: listen(on), createElement: makeCanvas,
+    documentElement: root, body: node(), addEventListener: listen(on), createElement: (tag) => { if (tag === "div") strolls++; assert.equal(tag, "canvas"); return makeCanvas(); },
     querySelectorAll: (s) => lists[s] ?? [],
     querySelector: (s) => (html.includes(`class="${s.slice(1)}"`) ? { ".sheet": sheet, ".forest": woods }[s] ?? null : null),
   },
@@ -87,6 +88,60 @@ for (scrollY = 0; scrollY < 1500; scrollY += 30) { fire("scroll"); play(32); }
 play(200);
 assert.ok(allNew(before, canvases.slice(0, 3)), "scrolling moves the bands");
 
+// A picture can be played with. The page hears of it once, and once all is at rest
+// nothing is printed any more.
+const grapes = bands.findIndex((b) => b.dataset.picture === "farmcore"), house = bands.findIndex((b) => b.dataset.picture === "aslocals");
+const bike = bands.findIndex((b) => b.dataset.picture === "importer");
+const touch = (i, type, x, y, pointerType = "touch", buttons = 1) => { const box = bands[i].closest(".band").getBoundingClientRect(), unit = canvases[i].clientWidth / (i === grapes ? 4 / 3 : 1) / 108; for (const f of [...(bands[i].own[type] ?? []), ...(bands[i].closest(".band").own[type] ?? [])]) f({ pointerId: 1, pointerType, isPrimary: true, button: 0, buttons, timeStamp: clock, clientX: (x + 4) * unit, clientY: box.top + (y + 4) * unit }); };
+play(12000);
+before = printed();
+play(1000);
+assert.deepEqual(printed(), before, "nothing is printed while nothing moves");
+touch(grapes, "pointerdown", 50, 56); touch(grapes, "pointermove", 40, 57); touch(grapes, "pointermove", 20, 58); play(100); touch(grapes, "pointerup", 20, 58); play(100);
+assert.ok(allNew(before, [canvases[grapes]]), "a pulled bunch is printed");
+touch(house, "pointerdown", 26, 66); touch(house, "pointerup", 26, 66); play(100);
+assert.ok(allNew(before, [canvases[house]]), "and a switched light");
+touch(house, "pointerdown", 95, 95); touch(house, "pointerup", 95, 95);
+assert.deepEqual(plays, ["farmcore", "aslocals"], "the page hears what is played with, and beside the drawing nothing is");
+play(12000);
+before = printed();
+play(1000);
+assert.deepEqual(printed(), before, "and it all comes to rest");
+
+// A change of the window's size, and a band that leaves it, end what a hand began.
+touch(grapes, "pointerdown", 50, 56); touch(grapes, "pointermove", 40, 57); touch(grapes, "pointermove", 20, 58); play(100);
+fire("resize"); play(12000);
+before = printed();
+touch(grapes, "pointermove", 80, 58); play(100);
+assert.deepEqual(printed(), before, "a hold ends when the window changes its size");
+const stands = bands[bike].style.transform;
+touch(bike, "pointerdown", 50, 34); touch(bike, "pointerup", 50, 34); play(500);
+assert.notEqual(bands[bike].style.transform, stands, "a click sends the bicycle off");
+crosses([{ target: bands[bike].closest(".band"), isIntersecting: false }]);
+crosses([{ target: bands[bike].closest(".band"), isIntersecting: true }]);
+assert.equal(bands[bike].style.transform, stands, "out of sight it goes back to its place");
+play(12000);
+
+// The mouse makes a dent in the dots, but not where that would hide what a click does.
+for (const i of [house, bike]) canvases[i].getBoundingClientRect = () => ({ ...bands[i].closest(".band").getBoundingClientRect(), height: 400 });
+const mouse = (i, type, x, y, buttons = 0) => touch(i, type, x, y, "mouse", buttons), dented = (i) => canvases[i].count.least < 1;
+mouse(house, "pointermove", 85, 90); play(1500);
+assert.ok(dented(house), "a dent in the wall");
+mouse(house, "pointermove", 26, 66); play(3000);
+assert.ok(!dented(house), "none in a window, which a click switches");
+mouse(house, "pointerdown", 26, 66, 1); mouse(house, "pointerup", 26, 66); play(3000);
+assert.ok(!dented(house), "nor after the click");
+mouse(bike, "pointermove", 50, 34); play(1500);
+assert.ok(dented(bike), "a dent in the bicycle");
+mouse(bike, "pointerdown", 50, 34, 1); mouse(bike, "pointerup", 50, 34); play(1000);
+assert.ok(!dented(bike), "which does not ride along with it");
+mouse(bike, "pointermove", 52, 34); play(500);
+assert.ok(!dented(bike), "and a passing bicycle takes none");
+play(12000);
+mouse(bike, "pointermove", 50, 34); play(1500);
+assert.ok(dented(bike), "until it stands again");
+plays.length = 0;
+
 // Scrolling chooses by the reading line, whatever lies under a mouse that is still.
 const chosen = () => items.map((i) => i.classList.contains("is-on")).indexOf(true);
 const point = (item, x) => fire("pointermove", { pointerType: "mouse", clientX: x, clientY: 9, target: { closest: () => item } });
@@ -111,5 +166,19 @@ far[0]([{ isIntersecting: true }]);
 await settled();
 assert.equal(far.length, 0, "near the window it is loaded, once");
 assert.ok(woods.classList.contains("no-pictures"), "a forest that fails leaves no empty field");
+
+// Whoever has played with all three pictures sees the lynx walk by, once, and never
+// while something is held. Here the walk fails at its first step, which nobody notices.
+const like = (detail) => fire("played", { detail });
+like("farmcore"); like("aslocals"); like("aslocals"); play(100); await settled();
+assert.equal(strolls, 0, "two pictures are not all");
+fire("pointerdown"); like("importer"); play(100); await settled();
+assert.equal(strolls, 0, "it waits for the hand to let go");
+reduced.matches = true; fire("pointerup"); play(100); await settled();
+assert.equal(strolls, 0, "with reduced motion it stays away");
+reduced.matches = false; like("importer"); play(100); await settled();
+assert.equal(strolls, 1, "and then comes");
+like("farmcore"); like("importer"); fire("pointerup"); play(100); await settled();
+assert.equal(strolls, 1, "once");
 
 console.log("landing ok");

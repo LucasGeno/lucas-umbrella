@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 import { pictures } from "./js/pictures.js";
+import { toys } from "./js/toys.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const css = read("css/home.css"), scripts = ["home", "landing", "print", "sheet", "morph", "pictures", "forest", "wood"];
+const css = read("css/home.css"), scripts = ["home", "landing", "print", "sheet", "morph", "pictures", "forest", "wood", "play", "toys"];
 
 for (const file of scripts) {
   execFileSync(process.execPath, ["--check", `js/${file}.js`], { stdio: "pipe" });
@@ -32,8 +33,8 @@ for (const page of ["index.html", "403.html", "404.html", "500.html"]) {
   for (const [, letter] of html.matchAll(/<i class="(l-\w)">/g)) assert.match(css, new RegExp(`\\.${letter} \\{ --slot: [\\d.]+em; \\}`), `${page}: ${letter} has a slot width`);
 }
 
-// Every drawing runs on light paper and on blue. The three in the bands follow the
-// scroll; the grapes hang still at rest. A stroke is noted as what it asks of the pen.
+// Every drawing runs on light paper and on blue. The three in the bands are drawn as
+// their toy says. A stroke is noted as what it asks of the pen.
 let strokes = [];
 const note = (key, args) => strokes.push(`${key} ${args.map((a) => (typeof a === "number" ? Math.round(a * 1e6) / 1e6 + 0 : a?.d ?? "")).join(" ")}`);
 globalThis.Path2D = class { constructor(d = "") { this.d = d; } arc(...a) { this.d += `arc ${a}`; } roundRect(...a) { this.d += `rect ${a}`; } };
@@ -41,13 +42,16 @@ const pen = new Proxy({}, {
   get: (_, key) => (key === "createRadialGradient" ? (...a) => (note(key, a), { addColorStop: (...s) => note("stop", [{ d: s.join() }]) }) : (...a) => note(key, a)),
   set: (_, key, value) => { note(key, [typeof value === "string" ? { d: value } : value]); return true; },
 });
-const trace = (draw, lit, t) => { strokes = []; draw(pen, lit, t); return strokes.join("\n"); };
+const trace = (draw, lit, pose) => { strokes = []; draw(pen, lit, pose); return strokes.join("\n"); };
 for (const [name, draw] of Object.entries(pictures)) for (const lit of [false, true]) {
-  assert.ok(trace(draw, lit, 1).length > 100, `${name} draws something`);
-  const moves = trace(draw, lit, 0.4) !== trace(draw, lit, 0);
-  assert.equal(moves, ["farmcore", "aslocals", "importer"].includes(name), `${name} ${moves ? "moves" : "is still"}`);
+  const toy = toys[name]?.(), before = trace(draw, lit, toy?.pose(0));
+  assert.ok(before.length > 100, `${name} draws something`);
+  if (!toy) continue;
+  toy.stir({ x: 40, y: 60 });
+  for (let i = 0; i < 6; i++) toy.step(1 / 60);
+  assert.notEqual(trace(draw, lit, toy.pose(0)), before, `${name} moves`);
 }
-assert.notEqual(trace(pictures.farmcore, true, 0), trace(pictures.farmcore, false, 0), "a round thing is relit on blue, not inverted");
+assert.notEqual(trace(pictures.farmcore, true, toys.farmcore().pose()), trace(pictures.farmcore, false, toys.farmcore().pose()), "a round thing is relit on blue, not inverted");
 
 // The wordmark stands on a band in the band's own colour, so that blue has to read
 // against the paper (3:1, large) and carry text (4.5:1) in both themes.

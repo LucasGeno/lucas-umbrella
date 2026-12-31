@@ -18,9 +18,11 @@ dependencies.**
 | `css/home.css`, `js/home.js` | links, bar, footer, bands, theme button and wordmark, for every page |
 | `css/landing.css`, `js/landing.js` | layout of the landing page; what its pictures show and when |
 | `js/pictures.js` | the drawing for each project, keyed by `data-picture` in `index.html` |
+| `js/toys.js`, `js/play.js` | the pictures in the bands as things to play with: how grapes, bicycle and house move, and the one hand that grabs, drags, throws and taps them |
 | `js/print.js` | turns a drawing into dots on a canvas |
 | `js/sheet.js`, `js/morph.js` | the sheet that rearranges: its canvas, and the movement of its dots |
-| `js/forest.js`, `js/wood.js` | the forest: when the lynx shows itself, and the drawings. `landing.js` loads them once the reader is a window away |
+| `js/forest.js`, `js/wood.js` | the forest: its sliding depths, when the lynx shows itself, and the drawings. `landing.js` loads them once the reader is a window away |
+| `js/stroll.js` | the surprise: the lynx walks along the lower edge of the window, once. `landing.js` loads it when all three pictures in the bands have been played with |
 | `css/share-card.png`, `css/touch-icon.png` | link preview (1200x630) and home-screen icon |
 | `css/portrait-{light,dark}.svg` | the dotted portrait for blue ink on light paper and for pale ink on blue, used as CSS masks; rebuilt from `portrait.png` by `build-portrait.py` |
 | `css/crossing.css` | the dots between this page and `/tech`, which links the same file: publish here before `/tech` relies on a change; edges printed by `build-crossing.mjs` |
@@ -70,7 +72,21 @@ and the explicit publish step.
 - The `--plaque-*` tokens also colour the shared identity chip. `home.css` must
   load after `identity-chip.css` and must not style inside `.identity-popover`.
 - A drawing in `js/pictures.js` takes `lit` (pale ink on blue) and, for the three
-  in the bands, a moment `t`. `js/landing.js` ties `t` to the scroll.
+  in the bands, the `pose` its toy in `js/toys.js` works out from the scroll, the time
+  and the hand. Toys hold no pixels and run in Node: `test_play.mjs`. Hit areas use the
+  measures exported by `js/pictures.js`, so change a shape there and nowhere else.
+- A new spring in `js/toys.js` must come to rest and stay stable when shaken: the test
+  does it, and pushes the bicycle again and again on its way: a ride must always have its place
+  ahead of it. Grapes that lock past each other are freed by the net letting go after 4s.
+- A band fires `played` (bubbles, `detail` is the picture's name) once for each grab,
+  push or switch by a visitor, not for scrolling or the first stir.
+- To see the lynx walk by without playing, run this in the console of the landing page:
+  `for (const d of ["farmcore", "importer", "aslocals"]) document.dispatchEvent(new CustomEvent("played", { detail: d }))`.
+- In `js/stroll.js` the dots stay on a grid fixed to the window and each paw keeps the place where
+  it was put down, so paws cannot slide. Its canvas moves in steps of whole dots: moving it by
+  anything else makes the dots swim. Pens and face come from `js/wood.js`; change the face there and look at both.
+- The canvas of the grapes is a third wider than its box, to the left, so they can swing
+  out: `ROOM` in `js/landing.js`, `WIDEST` in `js/print.js` and `css/landing.css` agree on it.
 - `home.js` fires `recolour` on `document` when the theme changes; `landing.js`
   prints again. Canvases do not follow CSS colours by themselves.
 - Bands have minimum heights, never fixed ones: they clip, so text that grows would
@@ -85,8 +101,11 @@ and the explicit publish step.
   is also there without scripts, closes the space kept for them.
 - Printing dots is the slow part. Bands take turns at 24 prints a second at most;
   measure scrolling with the CPU slowed 4 times before adding more.
-- The forest is printed once; only the oval of dots round the lynx is printed again. Its
-  drawings depend on where the words end, so `js/forest.js` measures them, and draws
+- The forest has far too many dots to draw as circles at every print. `js/forest.js` draws
+  each depth once, keeps it as numbers (ink, and how much it hides), looks those up under
+  each dot, and changes only the pixels of the dots whose size changed. A depth that goes
+  further than `MARGIN` in `js/wood.js` would show its edge.
+- The forest's drawings depend on where the words end, so `js/forest.js` measures them, and draws
   nothing when there is no room: a wood of no height made the loops in `js/wood.js` endless.
 - The wordmark's box ends at its baseline so it can stand on a band of the same
   colour. A change to `--letter`, its height or its line height shows as a gap or a cut.
