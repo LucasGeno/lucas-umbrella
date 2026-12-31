@@ -42,6 +42,7 @@ const bands = [...html.matchAll(/<section class="band( flip)?[^"]*"[^>]*>\s*<div
   return node({ dataset: { picture: name }, closest: (s) => (s === ".band" ? band : flip ? band : null) });
 });
 const items = [...html.matchAll(/<li data-picture="([^"]+)"/g)].map(([, name], i) => node({ dataset: { picture: name }, top: 2000 + i * 200, height: 200 }));
+const woods = node({ top: 4000 }), far = [];
 const strip = node({ top: 1900 }), sheet = node({ parentElement: strip });
 const root = node({ dataset: { theme: "light" } });
 const lists = { ".art": bands, ".more [data-picture]": items };
@@ -50,7 +51,7 @@ Object.assign(globalThis, {
   matchMedia: () => ({ matches: false, addEventListener() {} }),
   getComputedStyle: () => ({ color: "blue", position: "static" }),
   Path2D: class { arc() {} roundRect() {} },
-  IntersectionObserver: class { constructor(f) { this.f = f; } observe(target) { seen.push(target); this.f([{ target, isIntersecting: true }]); } },
+  IntersectionObserver: class { constructor(f) { this.f = f; } observe(target) { if (target === woods) far.push(this.f); else { seen.push(target); this.f([{ target, isIntersecting: true }]); } } disconnect() { far.length = 0; } },
   ResizeObserver: class { observe() {} },
   requestAnimationFrame: (f) => frames.push(f), cancelAnimationFrame: () => { frames = []; },
   setTimeout: (f) => timers.push(f), clearTimeout: () => { timers = []; },
@@ -58,7 +59,7 @@ Object.assign(globalThis, {
   document: {
     documentElement: root, body: node(), addEventListener: listen(on), createElement: makeCanvas,
     querySelectorAll: (s) => lists[s] ?? [],
-    querySelector: (s) => (s === ".sheet" && /class="sheet"/.test(html) ? sheet : null),
+    querySelector: (s) => (html.includes(`class="${s.slice(1)}"`) ? { ".sheet": sheet, ".forest": woods }[s] ?? null : null),
   },
 });
 performance.now = () => clock;
@@ -97,5 +98,18 @@ point(items[2], 5); play(100);
 assert.equal(chosen(), 0, "a mouse that has not moved does not point");
 point(items[2], 6); play(100);
 assert.equal(chosen(), 2, "one that has, does");
+
+// The forest is asked for only when the reader comes near it. Here it cannot be made,
+// and the room kept for it closes.
+const settled = async () => { for (let i = 0; i < 20; i++) await new Promise(setImmediate); };
+assert.equal(far.length, 1, "the forest is watched for");
+far[0]([{ isIntersecting: false }]);
+await settled();
+assert.equal(far.length, 1, "and left alone while it is far away");
+woods.querySelector = () => { throw new Error("no wood"); };
+far[0]([{ isIntersecting: true }]);
+await settled();
+assert.equal(far.length, 0, "near the window it is loaded, once");
+assert.ok(woods.classList.contains("no-pictures"), "a forest that fails leaves no empty field");
 
 console.log("landing ok");

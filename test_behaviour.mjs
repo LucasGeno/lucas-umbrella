@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { pictures } from "./js/pictures.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const css = read("css/home.css"), scripts = ["home", "landing", "print", "sheet", "morph", "pictures"];
+const css = read("css/home.css"), scripts = ["home", "landing", "print", "sheet", "morph", "pictures", "forest", "wood"];
 
 for (const file of scripts) {
   execFileSync(process.execPath, ["--check", `js/${file}.js`], { stdio: "pipe" });

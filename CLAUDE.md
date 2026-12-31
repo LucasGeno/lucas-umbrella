@@ -3,8 +3,9 @@
 Static umbrella landing served at `lucasreed.me/`: a broadsheet of paper and blue
 bands. The portrait stands on the name and the name on the first band. Three
 projects have a band with a large dotted picture that follows the scroll; three
-more share one sheet of dots that rearranges between them. Then the latest writing
-and a back cover. Hand-written HTML/CSS/JS. **No build step, no package.json, no
+more share one sheet of dots that rearranges between them. Then the latest writing,
+the way to his grandfather's site (`/vierlinger/`, its own repo) with a lynx hiding in
+a dotted forest, and a back cover. Hand-written HTML/CSS/JS. **No build step, no package.json, no
 dependencies.**
 
 ## Layout
@@ -19,6 +20,7 @@ dependencies.**
 | `js/pictures.js` | the drawing for each project, keyed by `data-picture` in `index.html` |
 | `js/print.js` | turns a drawing into dots on a canvas |
 | `js/sheet.js`, `js/morph.js` | the sheet that rearranges: its canvas, and the movement of its dots |
+| `js/forest.js`, `js/wood.js` | the forest: when the lynx shows itself, and the drawings. `landing.js` loads them once the reader is a window away |
 | `css/share-card.png`, `css/touch-icon.png` | link preview (1200x630) and home-screen icon |
 | `css/portrait-{light,dark}.svg` | the dotted portrait for blue ink on light paper and for pale ink on blue, used as CSS masks; rebuilt from `portrait.png` by `build-portrait.py` |
 | `fonts/` | RobotoFlex + InterTight variable fonts (Latin WOFF2 subsets, `build-fonts.sh`), loaded via `@font-face` and preloaded |
@@ -82,6 +84,9 @@ and the explicit publish step.
   is also there without scripts, closes the space kept for them.
 - Printing dots is the slow part. Bands take turns at 24 prints a second at most;
   measure scrolling with the CPU slowed 4 times before adding more.
+- The forest is printed once; only the oval of dots round the lynx is printed again. Its
+  drawings depend on where the words end, so `js/forest.js` measures them, and draws
+  nothing when there is no room: a wood of no height made the loops in `js/wood.js` endless.
 - The wordmark's box ends at its baseline so it can stand on a band of the same
   colour. A change to `--letter`, its height or its line height shows as a gap or a cut.
 - Dark tokens apply to `@media screen` only, and `.flip` drops its colours in

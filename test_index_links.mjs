@@ -58,6 +58,15 @@ for (const [, iso, label] of dates) {
 assert.ok(hrefs(writing).includes("/tech/writing") && hrefs(writing).includes("/tech/feed.xml"));
 assert.doesNotMatch(html, /\b\d+ posts\b/, "no counts that go stale");
 
+// The way to his grandfather's site: after the writing, before the cover, whole without scripts.
+const forest = section(/<\/section>\s*<!--[^>]*-->\s*<section class="forest" aria-labelledby="forest">([\s\S]*?)<\/section>\s*<section class="band flip band--cover"/);
+assert.ok(html.indexOf('class="writing"') < html.indexOf('class="forest"'));
+assert.match(forest, /<h2 id="forest"><a href="\/vierlinger\/">My grandfather’s forest<\/a><\/h2>/);
+assert.deepEqual(hrefs(forest), ["/vierlinger/"], "one link: its title");
+assert.match(forest, /<div class="wood" aria-hidden="true"><\/div>/, "the picture is decoration");
+const words = forest.replace(/<[^>]+>/g, "");
+for (const fact of ["Heinrich Vierlinger", "Bavarian Forest National Park for more than 25 years", "Every May he walks with pilgrims to Svatá Hora in Bohemia", "German, Czech and English"]) assert.ok(words.includes(fact), fact);
+
 // The cover and the footer.
 assert.ok(hrefs(bands[3]).includes("mailto:hi@lucasreed.me") && hrefs(bands[3]).includes("/tech/about"));
 assert.deepEqual(hrefs(section(/<footer[^>]*>([\s\S]*?)<\/footer>/)), ["/tech/projects", "/tech/writing", "/tech/about", "/tech/now", "/news/", "/tech/feed.xml"]);

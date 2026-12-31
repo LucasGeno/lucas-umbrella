@@ -60,7 +60,7 @@ them.
   26px, quiet text.
 - Lines stay under about 75 characters. Sentence case. No all-caps labels, no
   mono for small print.
-- **Landing only:** band titles 34 to 100px at weight 700, tracking -0.03em, line
+- **Landing only:** band titles, and the forest's, 34 to 100px at weight 700, tracking -0.03em, line
   height 1. The wordmark is 17.75% of the text width, or 34% on two lines on phones.
 
 ## Space and layout
@@ -68,6 +68,9 @@ them.
 - Steps: 8, 12, 16, 24, 32, 48, 64px. Page gutter `clamp(20px, 2.8vw, 48px)`.
 - Left aligned. Group with space. No cards, shadows, pills, rounded boxes or
   hairline grids.
+- **Landing only:** the forest is a paper field of about 70% of the window's height
+  between the writing and the back cover. The words stand in its sky and no tree comes
+  near them. On phones it lies below the words.
 - **Landing only:** sizes follow the width of the page (`cqi`). Text and picture
   sit side by side above 760px; below that the words come first and the picture is
   cropped by the bottom of its band.
@@ -116,6 +119,11 @@ them.
   choice changes the dots' course from where they are. That project's title takes
   the blue. On phones the sheet stays pinned at the top while its three projects
   pass, because three pictures at that size would be muddy or make the page long.
+- **Landing only:** in the forest two eyes follow the pointer and blink every few seconds,
+  the one thing on the page that moves unasked, and only in view. The lynx shows itself in
+  1.1s when the pointer comes near, on a tap, when its link has the focus, or without a
+  mouse at the reading position, and melts back in 1.5s. Reduced motion shows it from
+  the start.
 
 ## Words
 

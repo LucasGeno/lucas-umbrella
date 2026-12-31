@@ -174,6 +174,17 @@ document.addEventListener("focusin", (e) => {
 });
 document.addEventListener("focusout", () => { focused = null; soon(120); });
 
+// ---- the forest: loaded and drawn only when the reader comes near it ----
+const woods = document.querySelector(".forest");
+let forest = null;
+const ahead = new IntersectionObserver(([e]) => {
+  if (!e.isIntersecting) return;
+  ahead.disconnect();
+  import("./forest.js")
+    .then(({ makeForest }) => { forest = makeForest(woods, { lit: () => isLit(woods), still, pace: PRINT }); })
+    .catch(() => woods.classList.add("no-pictures")); // close the room kept for it
+}, { rootMargin: "100% 0px" });
+
 // ---- scrolling ----
 // A print costs more than a frame on a slow machine, so there are at most 24 a
 // second, one band at a time. The page itself scrolls freely in between.
@@ -203,7 +214,7 @@ for (const type of ["wheel", "touchmove"]) addEventListener(type, () => { focuse
 // ---- anything that changes the print itself ----
 const layout = () => { for (const art of bands) { measure(art); show(art); } };
 const reprintSheet = () => sheet.refresh(sheet.name ?? items[0].dataset.picture);
-const reprint = () => { layout(); for (const art of bands) show(art, true); reprintSheet(); };
+const reprint = () => { layout(); for (const art of bands) show(art, true); reprintSheet(); forest?.refresh(); };
 new ResizeObserver(layout).observe(document.body);
 addEventListener("resize", layout); // a taller window moves what scrolling shows
 // Only its own size reprints the sheet: a phone's toolbar must not cut a change short.
@@ -220,3 +231,4 @@ watch();
 reprint();
 look();
 for (const art of bands) near.observe(art.band);
+if (woods) ahead.observe(woods); // a cached page may still be without it
