@@ -106,6 +106,9 @@ them.
 - The wordmark leans away from the pointer: letters near it go thin (weight 760
   to 130) and spring back. Scrolling does not touch it; reweighting large letters
   on every frame is too slow.
+- Following a link from the landing page into `/tech` raises a sheet of blue dots that
+  closes and clears in 300ms (`css/crossing.css`). Nowhere else, not on the way back,
+  and never with reduced motion.
 - Colours change in 150ms, ease-out. The theme spreads from its button, 450ms.
 - Wait 90ms before answering a hover.
 - Reduced motion keeps every picture still and finished, and swaps instead of

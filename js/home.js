@@ -114,3 +114,12 @@ name.addEventListener("pointerdown", lean);
 for (const type of ["pointerleave", "pointercancel"]) name.addEventListener(type, rest);
 // A lifted finger leaves no hover behind; a mouse click does.
 name.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") rest(); });
+
+// ---- css/crossing.css plays only when a link into /tech is followed: Back and Forward change the page at once ----
+addEventListener("pageswap", ({ activation, viewTransition: dots }) => {
+  if (!dots) return;
+  // Whatever stops the dots, here or on the next page, is no error to report.
+  for (const end of [dots.ready, dots.updateCallbackDone, dots.finished]) end?.catch(() => {});
+  const into = activation && new URL(activation.entry.url).pathname;
+  if (activation?.navigationType === "traverse" || !/^\/tech(?!\/feed\.xml$)(\/|$)/.test(into)) dots.skipTransition();
+});
