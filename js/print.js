@@ -73,6 +73,77 @@ export function press(canvas, width, height) {
   };
 }
 
+/** A screen of dots over a canvas of `w` by `h`, with dots from `top` down to `bottom`, for a
+ *  picture that is printed again and again. Only the dots whose size changes are taken off and
+ *  put back, straight into the pixels: drawing them all as circles takes ten times as long. */
+const SIZES = 64, FINER = 4; // sizes of dot there are, and places for one within a pixel
+export const makeScreen = (canvas, w, h, top, pitch, bottom = h) => {
+  const density = Math.min(devicePixelRatio || 1, 2), step = pitch * density, room = Math.ceil(step * 0.7) + 2;
+  canvas.width = Math.round(w * density); canvas.height = Math.round(h * density);
+  const g = canvas.getContext("2d"), xs = [], ys = [];
+  g.fillStyle = getComputedStyle(canvas).color; // whatever its notation, as three numbers:
+  g.fillRect(0, 0, 1, 1);
+  const [red, green, blue] = g.getImageData(0, 0, 1, 1).data;
+  g.clearRect(0, 0, 1, 1);
+  // One dot more at either end of a row, so that rows are equally long and edges are full.
+  const cols = Math.ceil(w / pitch) + 2, first = Math.max(0, Math.floor(top / (pitch * ROW))), rows = Math.ceil(bottom / (pitch * ROW)) + 1 - first;
+  for (let r = first; r < first + rows; r++) for (let k = -1; k < cols - 1; k++) { xs.push((k + (r % 2 ? 1 : 0.5)) * pitch); ys.push(pitch / 2 + r * pitch * ROW); }
+  const over = Math.max(0, Math.floor(ys[0] * density) - room), wide = Math.ceil(cols * step) + 4 * room, high = Math.ceil(ys.at(-1) * density) + 2 * room - over;
+  const image = new ImageData(wide, high), px = new Uint32Array(image.data.buffer);
+  const ink = new Uint32Array(new Uint8Array([red, green, blue, 0]).buffer)[0];
+  const size = Uint8Array.from({ length: 256 }, (_, i) => Math.round((sizeOf(i / 255) / 0.59) * SIZES));
+  const now = new Uint8Array(xs.length), due = new Uint8Array(xs.length), spot = new Int32Array(xs.length), part = new Uint8Array(xs.length);
+  xs.forEach((x, i) => {
+    const u = Math.round((x * density + 2 * room) * FINER), v = Math.round((ys[i] * density - over) * FINER);
+    spot[i] = Math.floor(v / FINER) * wide + Math.floor(u / FINER);
+    part[i] = (v % FINER) * FINER + (u % FINER);
+  });
+  // A dot of each size, as the pixels it touches and how much of each it covers.
+  const stamps = [];
+  const stamp = (i) => stamps[now[i] * FINER * FINER + part[i]] ??= (() => {
+    const radius = (now[i] / SIZES) * (now[i] === SIZES ? 0.62 : 0.59) * step, x = (part[i] % FINER) / FINER, y = Math.floor(part[i] / FINER) / FINER, at = [], how = [];
+    for (let v = -room; v <= room; v++) for (let u = -room; u <= room; u++) {
+      const away = Math.hypot(u + 0.5 - x, v + 0.5 - y) - radius; // only the rim is worth a closer look
+      let inside = away < -0.75 ? 64 : 0;
+      if (Math.abs(away) <= 0.75 && radius > 2) inside = 64 * Math.min(1, Math.max(0, 0.5 - away)); // near enough straight
+      else if (Math.abs(away) <= 0.75) for (let k = 0; k < 64; k++) if (Math.hypot(u + ((k % 8) + 0.5) / 8 - x, v + ((k >> 3) + 0.5) / 8 - y) < radius) inside++;
+      if (inside) { at.push(v * wide + u); how.push(Math.min(255, inside * 4)); }
+    }
+    return { at: Int32Array.from(at), how: Uint8Array.from(how) };
+  })();
+  const BAND = 12; // rows of dots that go to the canvas together
+  const put = (i, next) => {
+    if (next === now[i]) return;
+    for (const p of stamp(i).at) px[spot[i] + p] = 0;
+    now[i] = next;
+    const odd = (first + Math.floor(i / cols)) % 2 ? 1 : -1; // its neighbours may have lost an edge
+    for (const n of [i, i - 1, i + 1, i - cols, i + cols, i - cols + odd, i + cols + odd]) if (n >= 0 && n < now.length) due[n] = 1;
+  };
+  return {
+    xs, ys,
+    /** Gives dot `i` this much ink, 0 to 255. */
+    set: (i, much) => put(i, size[much]),
+    /** Gives it this size, as a part of the pitch. */
+    dot: (i, r) => put(i, Math.min(SIZES, Math.round((r / 0.59) * SIZES))),
+    /** Brings what changed to the canvas. */
+    show() {
+      for (let from = 0; from < rows; from += BAND) {
+        let left = cols, right = -1, i = from * cols;
+        for (const end = Math.min(rows, from + BAND) * cols; i < end; i++) if (due[i]) {
+          due[i] = 0;
+          const col = i % cols, { at, how } = stamp(i), here = spot[i];
+          if (col < left) left = col;
+          if (col > right) right = col;
+          for (let k = 0; k < at.length; k++) { const p = here + at[k]; if (how[k] > px[p] >>> 24) px[p] = ink | (how[k] << 24); }
+        }
+        if (right < 0) continue;
+        const x = Math.floor(left * step), y = Math.max(0, Math.floor(from * step * ROW) - room);
+        g.putImageData(image, -2 * room, over, x, y, Math.ceil((right - left + 1) * step) + 4 * room, Math.min(high - y, Math.ceil(BAND * step * ROW) + 4 * room));
+      }
+    },
+  };
+};
+
 /** How much a dot keeps of its size near the pointer. `dent` is {x, y, r, k}. */
 export const dented = (dent, x, y) => {
   if (dent.k < 0.01) return 1;

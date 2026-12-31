@@ -2,7 +2,7 @@
 // what they show, both ways, until a hand plays with them. The sheet beside "More
 // things I've built" rearranges its dots into whichever of those projects the reader
 // is on. Pictures are decoration: nothing here is needed to use the page.
-import { canPrint, dented, press, radii, ROW } from "./print.js";
+import { canPrint, dented, makeScreen, radii } from "./print.js";
 import { hand } from "./play.js";
 import { makeSheet } from "./sheet.js";
 import { toys } from "./toys.js";
@@ -94,13 +94,21 @@ const bands = [...document.querySelectorAll(".art")].map((el) => {
   feel(band, canvas, art.dent, ask, busy);
   return art;
 });
-// Layout is measured only when it changes; scrolling only does sums.
+/** Measures a band, only when the layout changes: scrolling only does sums. True if that
+ *  left its canvas empty, so that it must be printed even out of sight. */
 const measure = (art) => {
   const box = art.band.getBoundingClientRect();
-  art.top = box.top + scrollY; art.height = box.height;
+  art.top = box.top + scrollY; art.height = box.height; art.key = "";
   art.size = art.canvas.clientWidth / (1 + art.room); art.offset = art.el.offsetTop; art.left = art.el.offsetLeft;
   if (art.name === "importer") art.toy.fit((box.width + art.size) / art.size, art.left / art.size);
-  art.key = "";
+  if (!art.size) return false;
+  // The dots that lie in the band: the rest of the picture is cut off by its edges.
+  const { canvas, size, room, offset, height } = art, step = size / ACROSS;
+  const now = [size, offset, height, devicePixelRatio, getComputedStyle(canvas).color].join();
+  if (now === art.fits) return false;
+  art.fits = now;
+  art.screen = makeScreen(canvas, size * (1 + room), size, Math.max(0, -offset - step), step, Math.min(size, height - offset + step));
+  return true;
 };
 /** What the scroll says a band's picture should show. Below the window it waits
  *  finished, so a jump or a full-page capture never finds it half made. */
@@ -123,25 +131,26 @@ const place = ({ el, name, size, toy }, t) => {
 /** Prints a band's picture if it is due to change. True if it did. */
 function show(art, hidden = false) {
   if (!art.size || !(art.seen || hidden)) return false;
-  const { height, name, size, dent, toy, room } = art, { grown, t } = scrolled(art);
+  const { name, size, dent, toy, room, screen } = art, { grown, t } = scrolled(art);
   place(art, t);
   const key = [toy.key(t), grown.toFixed(3), dent.k > 0.01 && [dent.x | 0, dent.y | 0, dent.k.toFixed(2)]].join();
   if (key === art.key) return false;
   art.key = key;
 
-  const at = radii(name, isLit(art.el), toy.pose(t), room), step = size / ACROSS, left = room * size;
-  const { dot, end } = press(art.canvas, size + left, size);
-  const first = -art.offset - step, final = height - art.offset + step; // the rest is outside the band
-  for (let row = 0, v = step / 2; v < size && v < final; row++, v += step * ROW) {
-    if (v < first) continue;
-    // The dots start as an even fine screen and swell to their tone from the top down.
-    const p = clamp(grown * 1.7 - (v / size) * 0.7), swell = p * p * (3 - 2 * p);
-    for (let u = (row % 2 ? step : step / 2) - left; u < size; u += step) {
-      const r = at(u / size, v / size);
-      if (r) dot(u + left, v, step * (0.12 + (r - 0.12) * swell) * dented(dent, u + left, v));
+  const at = radii(name, isLit(art.el), toy.pose(t), room), left = room * size, { xs, ys } = screen;
+  let v = -1, swell = 0;
+  for (let i = 0; i < xs.length; i++) {
+    const x = xs[i], y = ys[i];
+    if (y !== v) {
+      v = y;
+      // The dots start as an even fine screen and swell to their tone from the top down.
+      const p = clamp(grown * 1.7 - (v / size) * 0.7);
+      swell = p * p * (3 - 2 * p);
     }
+    const r = x > 0 && x < size + left && y < size ? at((x - left) / size, y / size) : 0;
+    screen.dot(i, r && (0.12 + (r - 0.12) * swell) * dented(dent, x, y));
   }
-  end();
+  screen.show();
   return true;
 }
 const rest = (art) => { art.hand.drop(); art.toy.settle(); };
@@ -272,7 +281,7 @@ addEventListener("scroll", () => {
 for (const type of ["wheel", "touchmove"]) addEventListener(type, () => { focused = null; }, { passive: true });
 
 // ---- anything that changes the print itself ----
-const layout = () => { for (const art of bands) { art.hand.drop(); measure(art); show(art); } };
+const layout = () => { for (const art of bands) { art.hand.drop(); show(art, measure(art)); } };
 const reprintSheet = () => sheet.refresh(sheet.name ?? items[0].dataset.picture);
 const reprint = () => { layout(); for (const art of bands) show(art, true); reprintSheet(); forest?.refresh(); };
 new ResizeObserver(layout).observe(document.body);

@@ -3,7 +3,8 @@
 // printed while nothing changes. The depths of the wood slide as the page scrolls.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DEPTHS, GONE, LOW, makeForest, makeScreen, WOOD } from "./js/forest.js";
+import { DEPTHS, GONE, LOW, makeForest, WOOD } from "./js/forest.js";
+import { makeScreen } from "./js/print.js";
 import { COVER, drawBack, drawBody, drawClearing, drawEyes, drawHead, drawNear, drawRidge, drawWood, MARGIN } from "./js/wood.js";
 
 let clock = 1000, frames = [], timers = [], prints = 0, drawn = 0, last = 0, image = null, flat = false, lynx = null;
