@@ -75,6 +75,7 @@ jobs:
             --exclude=test_*.mjs \
             --exclude=build-fonts.sh \
             --exclude=build-portrait.py \
+            --exclude=build-crossing.mjs \
             --exclude=.gitignore \
             -e "ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/platform_known_hosts -i ~/.ssh/id_ed25519" \
             ./ "deploy@$host:/"

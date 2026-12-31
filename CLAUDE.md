@@ -23,6 +23,7 @@ dependencies.**
 | `js/forest.js`, `js/wood.js` | the forest: when the lynx shows itself, and the drawings. `landing.js` loads them once the reader is a window away |
 | `css/share-card.png`, `css/touch-icon.png` | link preview (1200x630) and home-screen icon |
 | `css/portrait-{light,dark}.svg` | the dotted portrait for blue ink on light paper and for pale ink on blue, used as CSS masks; rebuilt from `portrait.png` by `build-portrait.py` |
+| `css/crossing.css` | the dots between this page and `/tech`, which links the same file: publish here before `/tech` relies on a change; edges printed by `build-crossing.mjs` |
 | `fonts/` | RobotoFlex + InterTight variable fonts (Latin WOFF2 subsets, `build-fonts.sh`), loaded via `@font-face` and preloaded |
 
 ## Local preview
