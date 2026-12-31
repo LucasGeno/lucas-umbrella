@@ -101,9 +101,12 @@ and the explicit publish step.
   is also there without scripts, closes the space kept for them.
 - Printing dots is the slow part. Bands take turns at 24 prints a second at most;
   measure scrolling with the CPU slowed 4 times before adding more.
-- The forest has far too many dots to draw as circles at every print. `js/forest.js` draws
-  each depth once, keeps it as numbers (ink, and how much it hides), looks those up under
-  each dot, and changes only the pixels of the dots whose size changed. A depth that goes
+- Drawing dots as circles at every print is slow: playing with the grapes fell to 18 frames a
+  second. `makeScreen` in `js/print.js`, used by the bands and the forest, changes only the
+  pixels of the dots whose size changed. `press` is for the small sheet and the walking lynx.
+- The forest is drawn in depths. `js/forest.js` draws
+  each depth once, keeps it as numbers (ink, and how much it hides) and looks those up under
+  each dot. A depth that goes
   further than `MARGIN` in `js/wood.js` would show its edge.
 - The forest's drawings depend on where the words end, so `js/forest.js` measures them, and draws
   nothing when there is no room: a wood of no height made the loops in `js/wood.js` endless.

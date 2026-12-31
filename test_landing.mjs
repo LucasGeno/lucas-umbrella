@@ -4,22 +4,22 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync("index.html", "utf8");
-let clock = 1000, frames = [], timers = [], patch = 255, strolls = 0, crosses;
+let tone = 200, clock = 1000, frames = [], timers = [], patch = 255, strolls = 0, crosses;
 const on = {}, seen = [], plays = [], reduced = { matches: false, addEventListener() {} };
 const listen = (at) => (type, f) => ((at[type] ??= []).push(f));
 const fire = (type, event = {}) => { for (const f of on[type] ?? []) f(event); };
 
 // A canvas that counts what is asked of it.
 const makeCanvas = () => {
-  const count = { dots: 0, fills: 0, open: 0, least: 99 }; // `least` is the smallest dot of the last print
+  const count = { dots: 0, open: 0, circles: 0, image: null }; // the bands put pixels, the sheet draws circles
   const pen = new Proxy({}, {
     get: (_, key) => (...a) => {
-      if (key === "arc") { count.dots++; count.open++; count.least = Math.min(count.least, a[2]); }
-      if (key === "clearRect") count.least = 99;
-      if (key === "fill") { count.fills++; count.open = 0; }
+      if (key === "arc") { count.dots++; count.open++; count.circles++; }
+      if (key === "putImageData") { count.dots += 501; count.image = a[0]; }
+      if (key === "fill") count.open = 0;
       if (key === "createRadialGradient") return { addColorStop() {} };
       if (key !== "getImageData") return;
-      const data = new Uint8ClampedArray(a[2] * a[3] * 4).fill(200);
+      const data = new Uint8ClampedArray(a[2] * a[3] * 4).fill(tone = tone === 200 ? 215 : 200); // no two drawings alike
       if (a[2] === 16) for (let i = 0; i < 128; i++) data[i * 4 + 3] = i % 16 < 8 ? patch : 0; // the check in print.js
       return { data };
     },
@@ -48,9 +48,10 @@ const strip = node({ top: 1900 }), sheet = node({ parentElement: strip });
 const root = node({ dataset: { theme: "light" } });
 const lists = { ".art": bands, ".more [data-picture]": items };
 Object.assign(globalThis, {
+  ImageData: class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } },
   scrollY: 0, innerHeight: 800, innerWidth: 1200, devicePixelRatio: 1,
   matchMedia: (q) => (q.includes("reduced-motion") ? reduced : { matches: false, addEventListener() {} }),
-  getComputedStyle: () => ({ color: "blue", position: "static" }),
+  getComputedStyle: () => ({ color: root.dataset.theme, position: "static" }),
   Path2D: class { arc() {} roundRect() {} },
   IntersectionObserver: class { constructor(f) { this.f = f; } observe(target) { if (target === woods) far.push(this.f); else { seen.push(target); if (bands.some((b) => b.closest(".band") === target)) crosses = this.f; this.f([{ target, isIntersecting: true }]); } } disconnect() { far.length = 0; } },
   ResizeObserver: class { observe() {} },
@@ -93,6 +94,7 @@ assert.ok(allNew(before, canvases.slice(0, 3)), "scrolling moves the bands");
 const grapes = bands.findIndex((b) => b.dataset.picture === "farmcore"), house = bands.findIndex((b) => b.dataset.picture === "aslocals");
 const bike = bands.findIndex((b) => b.dataset.picture === "importer");
 const touch = (i, type, x, y, pointerType = "touch", buttons = 1) => { const box = bands[i].closest(".band").getBoundingClientRect(), unit = canvases[i].clientWidth / (i === grapes ? 4 / 3 : 1) / 108; for (const f of [...(bands[i].own[type] ?? []), ...(bands[i].closest(".band").own[type] ?? [])]) f({ pointerId: 1, pointerType, isPrimary: true, button: 0, buttons, timeStamp: clock, clientX: (x + 4) * unit, clientY: box.top + (y + 4) * unit }); };
+assert.ok(bands.every((_, i) => !canvases[i].count.circles), "no band draws circles: thousands at every print are too slow");
 play(12000);
 before = printed();
 play(1000);
@@ -124,7 +126,17 @@ play(12000);
 
 // The mouse makes a dent in the dots, but not where that would hide what a click does.
 for (const i of [house, bike]) canvases[i].getBoundingClientRect = () => ({ ...bands[i].closest(".band").getBoundingClientRect(), height: 400 });
-const mouse = (i, type, x, y, buttons = 0) => touch(i, type, x, y, "mouse", buttons), dented = (i) => canvases[i].count.least < 1;
+const mouse = (i, type, x, y, buttons = 0) => touch(i, type, x, y, "mouse", buttons);
+/** Whether the dots are smaller in one place than in another: the ink in squares of the last print. */
+const dented = (i) => {
+  const { data, width, height } = canvases[i].count.image, squares = [];
+  for (let y = 40; y + 80 < height; y += 20) for (let x = 40; x + 80 < width; x += 20) {
+    let sum = 0;
+    for (let v = y; v < y + 40; v++) for (let u = x; u < x + 40; u++) sum += data[(v * width + u) * 4 + 3];
+    squares.push(sum);
+  }
+  return Math.min(...squares) < 0.7 * Math.max(...squares);
+};
 mouse(house, "pointermove", 85, 90); play(1500);
 assert.ok(dented(house), "a dent in the wall");
 mouse(house, "pointermove", 26, 66); play(3000);
