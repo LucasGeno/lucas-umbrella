@@ -2,13 +2,14 @@
 // for each depth of the wood, the eyes in the dark under it, and the lynx they belong to.
 // Opacity is ink, as in js/pictures.js. Things are described by how dark they are, and
 // `lit` prints their lights instead. The light falls from the upper left.
+// js/stroll.js draws the same lynx on its feet, with these pens and this face.
 // With `lit` set to COVER a drawing gives what it hides of the things behind it.
 export const COVER = "cover";
 export const MARGIN = 96;       // px drawn past every edge, for the layers to slide by
 const TAU = Math.PI * 2;
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const ease = (t, a = 0, b = 1) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
-const lerp = (a, b, t) => a + (b - a) * t;
+export const lerp = (a, b, t) => a + (b - a) * t;
 const black = (k) => `rgb(0 0 0 / ${k})`;
 /** Numbers that look random and are the same every time (mulberry32). */
 export const random = (seed) => () => {
@@ -19,7 +20,7 @@ export const random = (seed) => () => {
 };
 
 // ---- shapes: polygons, wound the same way so that they can overlap in one path ----
-const path = (...shapes) => {
+export const path = (...shapes) => {
   const p = new Path2D();
   for (const pts of shapes) {
     const area = pts.reduce((sum, [x, y], i) => { const [u, v] = pts[(i + 1) % pts.length]; return sum + x * v - u * y; }, 0);
@@ -29,7 +30,7 @@ const path = (...shapes) => {
   return p;
 };
 /** A smooth line through points, which may carry a third number: a radius. */
-const spline = (pts, closed = false, n = 5) => {
+export const spline = (pts, closed = false, n = 5) => {
   const out = [], len = pts.length, at = (i) => pts[closed ? (i + len) % len : clamp(i, 0, len - 1)];
   for (let i = 0; i < (closed ? len : len - 1); i++) for (let j = 0; j < n; j++) {
     const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), t = j / n;
@@ -38,10 +39,10 @@ const spline = (pts, closed = false, n = 5) => {
   if (!closed) out.push(pts[len - 1]);
   return out;
 };
-const blob = (...pts) => spline(pts, true);
-const open = (...pts) => { const p = new Path2D(); spline(pts).forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); return p; };
+export const blob = (...pts) => spline(pts, true);
+export const open = (...pts) => { const p = new Path2D(); spline(pts).forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); return p; };
 /** A tapering limb through [x, y, radius] points. */
-const limb = (...pts) => {
+export const limb = (...pts) => {
   const mid = spline(pts), left = [], right = [];
   mid.forEach(([x, y, r], i) => {
     const a = mid[Math.max(0, i - 1)], b = mid[Math.min(mid.length - 1, i + 1)];
@@ -50,29 +51,29 @@ const limb = (...pts) => {
   });
   return [...left, ...right];
 };
-const oval = (x, y, rx, ry, turn = 0) => Array.from({ length: 16 }, (_, i) => {
+export const oval = (x, y, rx, ry, turn = 0) => Array.from({ length: 16 }, (_, i) => {
   const c = Math.cos((i / 16) * TAU) * rx, s = Math.sin((i / 16) * TAU) * ry;
   return [x + c * Math.cos(turn) - s * Math.sin(turn), y + c * Math.sin(turn) + s * Math.cos(turn)];
 });
 const paw = (...a) => oval(...a).map(([x, y]) => [x, Math.min(y, -0.1)]); // flat on the ground
 /** Fur: teeth along an outline, as long as `deep` says there. */
-const furry = (pts, deep) => pts.flatMap(([x, y], i) => {
+export const furry = (pts, deep) => pts.flatMap(([x, y], i) => {
   const [u, v] = pts[(i + 1) % pts.length], d = deep(x, y), l = Math.hypot(u - x, v - y) || 1;
   return d ? [[x, y], [(x + u) / 2 + ((v - y) / l) * d, (y + v) / 2 - ((u - x) / l) * d]] : [[x, y]];
 });
-const fade = (g, x0, y0, x1, y1, ...stops) => {
+export const fade = (g, x0, y0, x1, y1, ...stops) => {
   const l = g.createLinearGradient(x0, y0, x1, y1);
   stops.forEach((k, i) => l.addColorStop(i / (stops.length - 1), black(k)));
   return l;
 };
-const glow = (g, x, y, r, ...stops) => {
+export const glow = (g, x, y, r, ...stops) => {
   const l = g.createRadialGradient(x, y, 0, x, y, r);
   stops.forEach((k, i) => l.addColorStop(i / (stops.length - 1), black(k)));
   return l;
 };
 
 // ---- pens: one ink on two papers ----
-const pens = (g, lit) => {
+export const pens = (g, lit) => {
   const all = lit === COVER, none = () => {};
   const put = (over, how, p, style) => {
     g.globalCompositeOperation = over ? "source-over" : "destination-out";
@@ -99,7 +100,7 @@ const pens = (g, lit) => {
   };
 };
 /** Only clears, this much wider than the outlines: a bare edge to stand in. */
-const cutter = (g, wide, lit) => {
+export const cutter = (g, wide, lit) => {
   const none = () => {}, { cut } = pens(g, lit);
   return { cut: (p) => cut(p, wide), lay: none, solid: none, dark: none, light: none, darkLine: none, lightLine: none, inside: none };
 };
@@ -237,12 +238,12 @@ export function drawEyes(g, { cat: { x, y, size }, lit }, look, blink) {
 }
 
 // ---- the lynx, sitting; only its head ever moves ----
-const COAT = 0.36, ALL = [[-300, -300], [300, -300], [300, 300], [-300, 300]];
+export const COAT = 0.36, ALL = [[-300, -300], [300, -300], [300, 300], [-300, 300]];
 
 // The face from the front. (0, 0) is between the eyes; about 118 wide, from the tips of
 // the tufts at y = -96 to the points of the ruff at y = 68. `turn` moves the features round. `grain` is how far
 // apart the dots will be: nothing that matters is drawn finer.
-function face(g, pen, lit, grain, look, blink) {
+export function face(g, pen, lit, grain, look, blink) {
   const turn = look * 0.45, T = turn * 11, all = path(ALL);
   const both = (draw) => { draw(-1); draw(1); };
   const X = (s, x) => s * x * (1 - s * turn * 0.16); // the far side narrows
@@ -353,7 +354,7 @@ const onLynx = (g, { x, y, size }, draw) => {
   draw();
   g.restore();
 };
-const HEAD = 0.43; // a little large for its body, so that its face has dots enough
+export const HEAD = 0.43; // a little large for its body, so that its face has dots enough
 const head = (g, pen, { cat, lit }, look, blink) => { g.translate(9, -77); g.scale(HEAD, HEAD); face(g, pen, lit, ((cat.pitch * 113) / cat.size) / HEAD, look, blink); };
 /** All of it but the head, which leaves room for one. */
 export function drawBody(g, scene) {

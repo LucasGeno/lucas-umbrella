@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync("index.html", "utf8");
-let clock = 1000, frames = [], timers = [], patch = 255;
+let clock = 1000, frames = [], timers = [], patch = 255, strolls = 0;
 const on = {}, seen = [], plays = [];
 const listen = (at) => (type, f) => ((at[type] ??= []).push(f));
 const fire = (type, event = {}) => { for (const f of on[type] ?? []) f(event); };
@@ -57,7 +57,7 @@ Object.assign(globalThis, {
   setTimeout: (f) => timers.push(f), clearTimeout: () => { timers = []; },
   addEventListener: listen(on),
   document: {
-    documentElement: root, body: node(), addEventListener: listen(on), createElement: makeCanvas,
+    documentElement: root, body: node(), addEventListener: listen(on), createElement: (tag) => { if (tag === "div") strolls++; assert.equal(tag, "canvas"); return makeCanvas(); },
     querySelectorAll: (s) => lists[s] ?? [],
     querySelector: (s) => (html.includes(`class="${s.slice(1)}"`) ? { ".sheet": sheet, ".forest": woods }[s] ?? null : null),
   },
@@ -130,5 +130,17 @@ far[0]([{ isIntersecting: true }]);
 await settled();
 assert.equal(far.length, 0, "near the window it is loaded, once");
 assert.ok(woods.classList.contains("no-pictures"), "a forest that fails leaves no empty field");
+
+// Whoever has played with all three pictures sees the lynx walk by, once, and never
+// while something is held. Here the walk fails at its first step, which nobody notices.
+const like = (detail) => fire("played", { detail });
+like("farmcore"); like("aslocals"); like("aslocals"); play(100); await settled();
+assert.equal(strolls, 0, "two pictures are not all");
+fire("pointerdown"); like("importer"); play(100); await settled();
+assert.equal(strolls, 0, "it waits for the hand to let go");
+fire("pointerup"); play(100); await settled();
+assert.equal(strolls, 1, "and then comes");
+like("farmcore"); like("importer"); fire("pointerup"); play(100); await settled();
+assert.equal(strolls, 1, "once");
 
 console.log("landing ok");

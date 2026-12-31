@@ -96,7 +96,7 @@ them.
 - Blue ink on light paper prints the shadows. Pale ink on blue, which is every band
   and the whole dark theme, prints the lights. A round thing is relit, never inverted.
 - Print a picture large: 84 dots across, with 3.9px or more between them. Below
-  about 180px it turns muddy, so leave it out. An eye needs a few pale dots round its pupil.
+  about 180px it turns muddy, so leave it out (the walking lynx gets away with it because it moves). An eye needs a few pale dots round its pupil.
 - The portrait has 104 dots across, about as coarse as the project pictures, each
   sized by the photo. Nothing in it is drawn or corrected by hand.
 - Dots are decoration: `aria-hidden`, and the page is whole without them.
@@ -127,6 +127,13 @@ them.
   the ink itself, and a picture stirs once when a mouse first comes near. Words lie on
   top of a passing picture, with an edge in the band's colour. Swipes up and down
   scroll the page. With reduced motion only the door and the lights answer, at once.
+- **Landing only:** whoever has played with all three pictures in the bands sees the lynx
+  walk along the lower edge of the window, once in a visit to the page: in from the left, a stop to look at the
+  reader, out to the right, in 6 to 8 seconds (9 across a very wide window). About 160px
+  high, 137 on phones, dots 3px apart. It is cut from a piece of the page's paper, 5px
+  larger than itself, so the same ink reads on paper, on a band and over words. Its paws do
+  not slide. It waits for the hand to let go, stops nothing from being clicked, and never
+  comes with reduced motion. It is a surprise: nothing on the page mentions it.
 - **Landing only:** dots go small near a mouse and spring back, at the same 24 prints a second in the bands. A hand that holds a picture makes no dent.
 - **Landing only:** the sheet beside "More things I've built" rearranges its dots
   into the project being pointed at, tabbed to or read, in about a second. Scrolling
@@ -139,7 +146,7 @@ them.
   the wood while the near spruces rise, and the mouse moves them a little sideways, the near
   ones most. The dots stay on their grid; the drawing moves beneath them.
 - **Landing only:** in the forest two eyes follow the pointer and blink every few seconds,
-  the one thing on the page that moves unasked, and only in view. The lynx shows itself in
+  the one thing on the page that moves unasked, but for the lynx that walks by once, and only in view. The lynx shows itself in
   1.1s when the pointer comes near, on a tap, when its link has the focus, or without a
   mouse at the reading position, and melts back in 1.5s. Reduced motion shows it from
   the start.

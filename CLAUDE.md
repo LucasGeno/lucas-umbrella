@@ -22,6 +22,7 @@ dependencies.**
 | `js/print.js` | turns a drawing into dots on a canvas |
 | `js/sheet.js`, `js/morph.js` | the sheet that rearranges: its canvas, and the movement of its dots |
 | `js/forest.js`, `js/wood.js` | the forest: its sliding depths, when the lynx shows itself, and the drawings. `landing.js` loads them once the reader is a window away |
+| `js/stroll.js` | the surprise: the lynx walks along the lower edge of the window, once. `landing.js` loads it when all three pictures in the bands have been played with |
 | `css/share-card.png`, `css/touch-icon.png` | link preview (1200x630) and home-screen icon |
 | `css/portrait-{light,dark}.svg` | the dotted portrait for blue ink on light paper and for pale ink on blue, used as CSS masks; rebuilt from `portrait.png` by `build-portrait.py` |
 | `css/crossing.css` | the dots between this page and `/tech`, which links the same file: publish here before `/tech` relies on a change; edges printed by `build-crossing.mjs` |
@@ -78,6 +79,11 @@ and the explicit publish step.
   does it. Grapes that lock past each other are freed by the net letting go after 4s.
 - A band fires `played` (bubbles, `detail` is the picture's name) once for each grab,
   push or switch by a visitor, not for scrolling or the first stir.
+- To see the lynx walk by without playing, run this in the console of the landing page:
+  `for (const d of ["farmcore", "importer", "aslocals"]) document.dispatchEvent(new CustomEvent("played", { detail: d }))`.
+- In `js/stroll.js` the dots stay on a grid fixed to the window and each paw keeps the place where
+  it was put down, so paws cannot slide. Its canvas moves in steps of whole dots: moving it by
+  anything else makes the dots swim. Pens and face come from `js/wood.js`; change the face there and look at both.
 - The canvas of the grapes is a third wider than its box, to the left, so they can swing
   out: `ROOM` in `js/landing.js`, `WIDEST` in `js/print.js` and `css/landing.css` agree on it.
 - `home.js` fires `recolour` on `document` when the theme changes; `landing.js`
