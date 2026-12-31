@@ -121,5 +121,5 @@ addEventListener("pageswap", ({ activation, viewTransition: dots }) => {
   // Whatever stops the dots, here or on the next page, is no error to report.
   for (const end of [dots.ready, dots.updateCallbackDone, dots.finished]) end?.catch(() => {});
   const into = activation && new URL(activation.entry.url).pathname;
-  if (activation?.navigationType === "traverse" || !/^\/tech(\/|$)/.test(into)) dots.skipTransition();
+  if (activation?.navigationType === "traverse" || !/^\/tech(?!\/feed\.xml$)(\/|$)/.test(into)) dots.skipTransition();
 });
