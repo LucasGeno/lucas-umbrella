@@ -134,7 +134,9 @@ them.
   larger than itself, so the same ink reads on paper, on a band and over words. Its paws do
   not slide. It waits for the hand to let go, stops nothing from being clicked, and never
   comes with reduced motion. It is a surprise: nothing on the page mentions it.
-- **Landing only:** dots go small near a mouse and spring back, at the same 24 prints a second in the bands. A hand that holds a picture makes no dent.
+- **Landing only:** dots go small near a mouse and spring back, at the same 24 prints a second in the bands.
+  There is no dent while a hand holds a picture, while the bicycle is away from its place, or over
+  a door or window: a click there must be seen at once.
 - **Landing only:** the sheet beside "More things I've built" rearranges its dots
   into the project being pointed at, tabbed to or read, in about a second. Scrolling
   chooses by what is read, not by what passes under a mouse lying still. A new

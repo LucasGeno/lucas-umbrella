@@ -76,7 +76,8 @@ and the explicit publish step.
   and the hand. Toys hold no pixels and run in Node: `test_play.mjs`. Hit areas use the
   measures exported by `js/pictures.js`, so change a shape there and nowhere else.
 - A new spring in `js/toys.js` must come to rest and stay stable when shaken: the test
-  does it. Grapes that lock past each other are freed by the net letting go after 4s.
+  does it, and pushes the bicycle again and again on its way: a ride must always have its place
+  ahead of it. Grapes that lock past each other are freed by the net letting go after 4s.
 - A band fires `played` (bubbles, `detail` is the picture's name) once for each grab,
   push or switch by a visitor, not for scrolling or the first stir.
 - To see the lynx walk by without playing, run this in the console of the landing page:

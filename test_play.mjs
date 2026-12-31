@@ -36,6 +36,7 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
     g.grab({ i: 3 + any(BUNCH.length - 3) }, { x: 50, y: 50 });
     for (let k = 0; k < 12; k++) { g.drag({ x: any(4000) - 2000, y: any(4000) - 2000 }); g.scroll(any(9000) - 4500); g.step(any(5) ? 0.016 : 30); }
     assert.ok(away(g) < 120, "no grape flies off");
+    assert.ok(g.nodes.every((n) => Math.hypot(n.vx, n.vy) < 421), "nor moves faster than the eye can follow");
     g.drop();
     settles(g, 14, "a shaken bunch");
   }
@@ -49,13 +50,19 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
   let nearest = 99;
   for (let a = 4; a < g.nodes.length; a++) for (let b = a + 1; b < g.nodes.length; b++) nearest = Math.min(nearest, Math.hypot(g.nodes[a].x - g.nodes[b].x, g.nodes[a].y - g.nodes[b].y));
   assert.ok(nearest > 8.5, "grapes press on each other and do not merge");
+  run(g, 5);
+  const held = g.key(1);
+  run(g, 5);
+  assert.equal(g.key(1), held, "held still, it has nothing new to print");
   g.settle();
   const lean = (px) => { g.scroll(px); run(g, 0.2); const x = g.nodes[low].x - BUNCH[low][0]; g.settle(); return x; };
   assert.ok(lean(120) > 2 * lean(40) && lean(40) > 0 && lean(-40) < 0, "faster scrolling swings it further, up and down differ");
 }
 
-// The same push looks the same on every screen.
+// The same push looks the same on every screen, and a tab that slept goes on where it was.
 {
+  const slept = (gap) => { const g = makeGrapes(); g.push(null, { x: 20, y: 45 }); g.step(gap); return g.nodes.at(-1).x; };
+  assert.equal(slept(30), slept(0.1), "half a minute asleep is not made up for");
   const after = (rate) => { const g = makeGrapes(); g.push(null, { x: 20, y: 45 }); run(g, 1, rate); return g.nodes.at(-1).x; };
   assert.ok(Math.abs(after(24) - after(144)) < 0.3, "at 24 and at 144 frames a second");
 }
@@ -63,7 +70,7 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
 // ---- the bicycle ----
 {
   const b = makeBicycle();
-  Object.assign(b, { lap: 2.6, left: 0.8 });
+  b.fit(2.6, 0.8);
   assert.ok(b.hit({ x: 50, y: 34 }).bike, "its frame is the bicycle");
   assert.equal(b.hit({ x: 21, y: 78 }).wheel, 0, "a wheel is a wheel");
   assert.equal(b.hit({ x: 50, y: 5 }), null, "and the air above is neither");
@@ -100,6 +107,37 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
   settles(b, 9, "the wheel");
   b.push(); run(b, 0.2);
   assert.ok(b.shift(0) > 0.1, "a click sends it off");
+
+  // Pushed again and again on its way, at any moment, it still ends at its place.
+  let seed = 11;
+  const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let go = 0; go < 60; go++) {
+    const left = go % 2;
+    if (left) { b.grab({ bike: true }, { x: 50, y: 34 }); b.drop({ x: -150, y: 0 }); }
+    for (let k = 0; k < 6; k++) {
+      if (k || !left) b.push();
+      const from = turn()[0];
+      run(b, 0.1);
+      if (left && k < 2) assert.ok(turn()[0] < from, "a push helps it along, to the left too");
+      run(b, k ? 0.1 + 2 * chance() : 0.3);
+    }
+    settles(b, 12, "a bicycle pushed again and again");
+    assert.equal(b.shift(0), 0, "and it stands at its place");
+  }
+  b.grab({ bike: true }, { x: 0, y: 34 }); b.drag({ x: 108 * 2.6 * 3 + 10, y: 34 }); b.drop({ x: 0, y: 0 });
+  const wound = turn()[0];
+  settles(b, 5, "a bicycle carried round three times");
+  assert.ok(Math.abs(turn()[0] - wound) < 1, "it does not go all the way back");
+
+  // The window changes its width while the bicycle is on its way.
+  b.push(); run(b, 1);
+  b.fit(3.1, 1);
+  let jump = 0;
+  for (let was = b.shift(0); b.awake; was = b.shift(0)) { b.step(1 / 60); const by = Math.abs(b.shift(0) - was); jump = Math.max(jump, Math.min(by, 3.1 - by)); }
+  assert.ok(jump < 0.06, "it arrives without a jump");
+  const still = turn();
+  b.stir(); run(b, 0.5);
+  assert.ok(turn()[0] > still[0] + 0.3 && b.shift(0) === 0, "when a mouse comes near, the wheel in full view stirs");
 }
 
 // ---- the house ----
@@ -138,6 +176,8 @@ const { hand, speedOf } = await import("./js/play.js");
   assert.ok(classes.has("can-grab"), "over the drawing the cursor says so");
   send("pointermove", 150, 50, { buttons: 0 });
   assert.ok(!classes.size, "beside it, not");
+  send("pointermove", 50, 50);
+  assert.ok(!classes.size, "nor for somebody who selects text across it");
   send("pointerdown", 150, 50); send("pointermove", 50, 50); send("pointerup", 50, 50);
   said([], "what starts beside the drawing is not play");
   send("pointerdown", 50, 50); send("pointerup", 51, 50);
@@ -147,8 +187,11 @@ const { hand, speedOf } = await import("./js/play.js");
   said(["grab", "played", "drag", "throw"], "a drag throws, and is played once");
   throwIt(); at += 300; send("pointerup", 75, 50);
   said(["grab", "played", "drag", "drop"], "a hand that waited throws nothing");
-  for (const [how, ...event] of [["pointercancel", 0, 0], ["blur", 0, 0], ["pointerdown", 9, 9, { pointerId: 2, isPrimary: false }], ["pointermove", 90, 50, { buttons: 0 }]]) {
-    throwIt(); send(how, ...event);
+  for (const [how, ...event] of [["pointercancel", 0, 0], ["blur", 0, 0], ["visibilitychange", 0, 0], ["pointerdown", 9, 9, { pointerId: 2, isPrimary: false }], ["pointermove", 90, 50, { buttons: 0 }]]) {
+    throwIt();
+    document.hidden = how === "visibilitychange";
+    send(how, ...event);
+    document.hidden = false;
     said(["grab", "played", "drag", "drop"], `${how} ends it`);
     assert.ok(!it.held && !classes.has("is-held"));
     send("pointerup", 90, 50); said([], "and nothing comes after");

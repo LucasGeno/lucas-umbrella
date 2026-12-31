@@ -17,8 +17,9 @@ export const speedOf = (trail, now) => {
  *  into a point of it. `still` says that nothing may move. `wake` is called when the toy
  *  may have changed, and `played` once for each time somebody really plays. */
 export function hand(el, toy, { at, still, wake, played }) {
-  let held = null, met = false;
+  let held = null, met = false, worn = "";
   const wear = (name) => {
+    worn = name;
     for (const c of ["can-grab", "can-press", "is-held"]) el.classList[c === name ? "add" : "remove"](c);
   };
   // Without motion there is nothing to drag, but a light can still go on.
@@ -88,5 +89,10 @@ export function hand(el, toy, { at, still, wake, played }) {
   addEventListener("pointerdown", (e) => { if (held && e.pointerId !== held.id) drop(); }, { capture: true, passive: true });
   addEventListener("blur", () => drop());
   document.addEventListener("visibilitychange", () => { if (document.hidden) drop(); });
-  return { get held() { return !!held; }, drop };
+  return {
+    get held() { return !!held; },
+    /** Whether a mouse is on something that a click switches. */
+    get pressing() { return worn === "can-press"; },
+    drop,
+  };
 }

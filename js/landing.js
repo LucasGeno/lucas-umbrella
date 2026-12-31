@@ -58,7 +58,7 @@ const feel = (area, canvas, dent, draw, busy = () => false) => {
   surfaces.push({ dent, draw });
   area.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || still.matches) return;
-    if (busy()) { dent.want = 0; return wake(); } // a hand that holds something makes no dent
+    if (busy()) { dent.want = 0; return wake(); }
     const box = canvas.getBoundingClientRect();
     Object.assign(dent, { x: e.clientX - box.left, y: e.clientY - box.top, r: box.height * 0.075, want: 1, moved: true });
     wake();
@@ -76,6 +76,8 @@ const bands = [...document.querySelectorAll(".art")].map((el) => {
   el.append(canvas);
   const name = el.dataset.picture, band = el.closest(".band"), toy = toys[name]();
   const art = { el, canvas, band, name, toy, room: ROOM[name] ?? 0, seen: false, key: "", dent: newDent() };
+  // No dent while something is held, rides by, or would be hidden just when a click switches it.
+  const busy = () => art.hand.held || art.hand.pressing || toy.away;
   art.hand = hand(el, toy, {
     // A point in the drawing's own box, where it stands when nothing has rolled.
     at: (e) => {
@@ -83,10 +85,13 @@ const bands = [...document.querySelectorAll(".art")].map((el) => {
       return { x: (e.clientX - box.left - art.left) * unit - 4, y: (e.clientY - box.top - art.offset) * unit - 4 };
     },
     still: () => still.matches,
-    wake() { ask(); if (toy.awake) wake(); },
+    wake() {
+      if (busy()) art.dent.want = 0;
+      ask(); wake();
+    },
     played: () => band.dispatchEvent(new CustomEvent("played", { bubbles: true, detail: name })),
   });
-  feel(band, canvas, art.dent, ask, () => art.hand.held);
+  feel(band, canvas, art.dent, ask, busy);
   return art;
 });
 // Layout is measured only when it changes; scrolling only does sums.
@@ -94,7 +99,7 @@ const measure = (art) => {
   const box = art.band.getBoundingClientRect();
   art.top = box.top + scrollY; art.height = box.height;
   art.size = art.canvas.clientWidth / (1 + art.room); art.offset = art.el.offsetTop; art.left = art.el.offsetLeft;
-  if (art.name === "importer") { art.toy.lap = (box.width + art.size) / art.size; art.toy.left = art.left / art.size; }
+  if (art.name === "importer") art.toy.fit((box.width + art.size) / art.size, art.left / art.size);
   art.key = "";
 };
 /** What the scroll says a band's picture should show. Below the window it waits

@@ -25,6 +25,7 @@ const RUB = 5;                     // links lose speed along themselves, so jost
 const HOME = 21, AIR = 1.3;        // what brings the bunch back, and what stops it
 const ROOM = 14.6, PRESS = 1500;   // grapes nearer than this press each other away
 const GRIP = 1500, FASTEST = 420;
+const SEEN = 0.2;                  // moving less than this changes no dot one could see
 const LEAF = 3, FIRST = 4;         // the leaf's tip, and the first grape, in BUNCH
 
 export function makeGrapes() {
@@ -37,7 +38,8 @@ export function makeGrapes() {
     if (stem || spoke) pairs.push({ a, b, long, k: STEM });
     else if (a >= FIRST) pairs.push(long < REACH ? { a, b, long, k: NET } : { a, b, long: ROOM, k: 0 });
   }
-  let held = null, wind = 0, awake = false, stamp = 0, free = 0;
+  let held = null, wind = 0, awake = false, free = 0, stamp = 0;
+  let shown = rest; // how it hung when `stamp` last changed
   const kick = (from, how) => {
     for (let i = 1; i < nodes.length; i++) how(nodes[i], i, Math.exp(-((rest[i].x - from.x) ** 2 + (rest[i].y - from.y) ** 2) / 700));
     free = 0; awake = true;
@@ -72,7 +74,7 @@ export function makeGrapes() {
       n.x += (n.vx *= slow) * h; n.y += (n.vy *= slow) * h;
       most = Math.max(most, v / 8, Math.hypot(n.x - home.x, n.y - home.y));
     });
-    if (!held && most < 0.2) toy.settle(); // less than a dot can show
+    if (!held && most < SEEN) toy.settle();
   }, 1 / 240);
 
   const toy = {
@@ -111,13 +113,22 @@ export function makeGrapes() {
       wind = clamp(wind + px * 1.1, -260, 260);
       if (Math.abs(wind) > 2) awake = true;
     },
-    step(dt) { if (awake) { stamp++; tick(dt); } return awake; },
+    step(dt) {
+      if (awake) tick(dt);
+      if (nodes.some((n, i) => Math.hypot(n.x - shown[i].x, n.y - shown[i].y) > SEEN)) {
+        shown = nodes.map(({ x, y }) => ({ x, y }));
+        stamp++;
+      }
+      return awake;
+    },
     settle() {
+      if (awake) stamp++;
+      shown = rest;
       nodes.forEach((n, i) => Object.assign(n, rest[i], { vx: 0, vy: 0 }));
-      held = null; wind = free = 0; awake = false; stamp = 0;
+      held = null; wind = free = 0; awake = false;
     },
     pose: () => nodes,
-    key: () => stamp,
+    key: () => stamp, // a bunch held still trembles for long, but shows nothing new
   };
   return toy;
 }
@@ -134,6 +145,7 @@ export function makeBicycle() {
     v = clamp(speed, -TOP, TOP);
     awake = true;
     goal = 0;
+    x -= toy.lap * Math.round(x / toy.lap); // home is the nearest way round, and always ahead of a ride
     if (Math.abs(v) < RIDE) return;
     // Off one side, back from the other, and to a stop at its place: as many rounds as the speed is good for.
     do goal += Math.sign(v) * toy.lap; while (v * v / (2 * Math.abs(goal - x)) > BRAKE);
@@ -141,8 +153,8 @@ export function makeBicycle() {
   const tick = evenly((h) => {
     if (held?.wheel === undefined && held) v = 0; // the hand has it
     else if (goal) {
-      const left = Math.abs(goal - x), dir = Math.sign(goal);
-      v -= dir * h * v * v / (2 * Math.max(left, 1e-4));
+      const left = Math.abs(goal - x);
+      v -= Math.sign(v) * h * v * v / (2 * Math.max(left, 1e-4));
       const dx = v * h;
       if (left < 0.0015 || Math.abs(v) < 0.004 || Math.abs(dx) >= left) { roll(goal - x); x = v = goal = 0; }
       else roll(dx);
@@ -167,8 +179,14 @@ export function makeBicycle() {
     return Math.hypot(ax + s * (bx - ax) - p.x, ay + s * (by - ay) - p.y);
   };
   const toy = {
-    lap: 2, left: 0, base: 0, // set by js/landing.js: the way round, the picture's place in the band, and what the scroll adds
+    lap: 2, left: 0, base: 0, // the way round, the picture's place in the band, and what the scroll adds (js/landing.js)
     get awake() { return awake; },
+    get away() { return !!(x || goal); },
+    /** The band has another width. A ride goes on in it, as many rounds as before. */
+    fit(lap, left) {
+      if (goal) { x *= lap / toy.lap; goal *= lap / toy.lap; }
+      Object.assign(toy, { lap, left });
+    },
     hit(p, soft = 0) {
       const q = local(p);
       if (FRAME.some((tube) => tube.some((end, i) => i && toLine(q, tube[i - 1], end) < 3 + 3 * soft))) return { bike: true };
@@ -198,11 +216,14 @@ export function makeBicycle() {
         wheels[wheel].spin = clamp((rx * speed.y - ry * speed.x) / Math.max(60, rx * rx + ry * ry), -26, 26);
         return;
       }
-      x -= toy.lap * Math.round(x / toy.lap); // home is the nearest way round
       ride(speed.x / UNITS);
     },
-    push() { ride(v < -RIDE ? v - 0.7 : Math.max(v, 0) + (goal ? 0.7 : 1.5)); },
-    stir() { wheels[1].spin += 1.6; awake = true; },
+    /** A push on its way helps it along, the way it rides. */
+    push() {
+      const dir = goal < 0 ? -1 : 1;
+      ride(dir * Math.max(1.5, dir * v + 0.7));
+    },
+    stir() { wheels[0].spin += 1.6; awake = true; },
     step(dt) { if (awake) tick(dt); return awake; },
     settle() { x = v = goal = 0; held = null; awake = false; for (const w of wheels) w.spin = 0; },
     /** How far to move the picture, in its widths: past one side of the band it is at the other. */
