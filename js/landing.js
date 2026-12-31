@@ -94,21 +94,21 @@ const bands = [...document.querySelectorAll(".art")].map((el) => {
   feel(band, canvas, art.dent, ask, busy);
   return art;
 });
-// Layout is measured only when it changes; scrolling only does sums.
+/** Measures a band, only when the layout changes: scrolling only does sums. True if that
+ *  left its canvas empty, so that it must be printed even out of sight. */
 const measure = (art) => {
   const box = art.band.getBoundingClientRect();
-  art.top = box.top + scrollY; art.height = box.height;
+  art.top = box.top + scrollY; art.height = box.height; art.key = "";
   art.size = art.canvas.clientWidth / (1 + art.room); art.offset = art.el.offsetTop; art.left = art.el.offsetLeft;
   if (art.name === "importer") art.toy.fit((box.width + art.size) / art.size, art.left / art.size);
-  if (!art.size) return;
+  if (!art.size) return false;
   // The dots that lie in the band: the rest of the picture is cut off by its edges.
   const { canvas, size, room, offset, height } = art, step = size / ACROSS;
   const now = [size, offset, height, devicePixelRatio, getComputedStyle(canvas).color].join();
-  if (now !== art.fits) {
-    art.fits = now;
-    art.screen = makeScreen(canvas, size * (1 + room), size, Math.max(0, -offset - step), step, Math.min(size, height - offset + step));
-  }
-  art.key = "";
+  if (now === art.fits) return false;
+  art.fits = now;
+  art.screen = makeScreen(canvas, size * (1 + room), size, Math.max(0, -offset - step), step, Math.min(size, height - offset + step));
+  return true;
 };
 /** What the scroll says a band's picture should show. Below the window it waits
  *  finished, so a jump or a full-page capture never finds it half made. */
@@ -281,7 +281,7 @@ addEventListener("scroll", () => {
 for (const type of ["wheel", "touchmove"]) addEventListener(type, () => { focused = null; }, { passive: true });
 
 // ---- anything that changes the print itself ----
-const layout = () => { for (const art of bands) { art.hand.drop(); measure(art); show(art); } };
+const layout = () => { for (const art of bands) { art.hand.drop(); show(art, measure(art)); } };
 const reprintSheet = () => sheet.refresh(sheet.name ?? items[0].dataset.picture);
 const reprint = () => { layout(); for (const art of bands) show(art, true); reprintSheet(); forest?.refresh(); };
 new ResizeObserver(layout).observe(document.body);
