@@ -1,7 +1,8 @@
 # lucas-umbrella
 
 Static umbrella landing at `https://lucasreed.me/` — who Lucas is, how to
-reach him, six projects and his latest writing. The 403, 404 and 500 pages share
+reach him, six projects, his latest writing and the way to his grandfather's site
+(`/vierlinger/`, its own repo). The 403, 404 and 500 pages share
 its look.
 
 The platform's Caddy reverse proxy serves `/srv/umbrella/` at exact-match `/`,
