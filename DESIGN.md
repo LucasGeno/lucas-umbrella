@@ -70,8 +70,10 @@ them.
   hairline grids.
 - **Landing only:** the forest is a paper field of about 70% of the window's height
   between the writing and the back cover. The words stand in its sky and no tree comes
-  near them. On phones it lies below the words. A lynx under 270px high has too few dots
-  for a face, so there it sits closer and the end of the section cuts it off.
+  near them. On phones it lies below the words. The lynx sits whole on the forest floor,
+  190 to 240px high, its eyes low among the trunks. So small, its face has dots enough only
+  because its eyes are 7 dots apart (6 where the trees are low), both on one row of dots, and
+  drawn larger than life with a dark rim one dot wide. Change its size only in whole dots.
 - **Landing only:** sizes follow the width of the page (`cqi`). Text and picture
   sit side by side above 760px; below that the words come first and the picture is
   cropped by the bottom of its band.
@@ -123,6 +125,10 @@ them.
   choice changes the dots' course from where they are. That project's title takes
   the blue. On phones the sheet stays pinned at the top while its three projects
   pass, because three pictures at that size would be muddy or make the page long.
+- **Landing only:** the forest stands in five depths: near spruces, the wood with the lynx,
+  paler trees, two ridges. Scrolling slides them past each other, the ridges sinking behind
+  the wood while the near spruces rise, and the mouse moves them a little sideways, the near
+  ones most. The dots stay on their grid; the drawing moves beneath them.
 - **Landing only:** in the forest two eyes follow the pointer and blink every few seconds,
   the one thing on the page that moves unasked, and only in view. The lynx shows itself in
   1.1s when the pointer comes near, on a tap, when its link has the focus, or without a
