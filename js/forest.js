@@ -9,6 +9,7 @@ import { clamp, drawBody, drawClearing, drawEyes, drawHead, drawWood, ease, rand
 
 const FINE = 3;                 // samples from one dot to the next
 const OPEN = 1.1, SHUT = 1.5;   // s to show itself, and to melt back
+const CLOSE = 270;              // px, the smallest lynx that sits there whole
 const SOFT = 0.4;               // the part of that time one dot takes
 const EYES = { x: 9 / 113, y: 77 / 113 }; // where they are on the lynx, in parts of its size
 
@@ -48,7 +49,7 @@ export function makeForest(section, { lit, still, pace }) {
   const build = () => {
     const m = measure(), { w, h, title, text } = m;
     was = JSON.stringify(m); stale = false;
-    const narrow = w <= 760, pitch = narrow ? 3.4 : clamp(w / 360, 3.9, 5), fine = FINE / pitch;
+    const narrow = w <= 760, pitch = clamp(w / 360, 3.9, 5), fine = FINE / pitch;
     const floor = h - clamp(h * 0.09, 30, 64);
     // The trees rise to the right of the words, and nowhere come close to them.
     const top = (x) => {
@@ -56,24 +57,29 @@ export function makeForest(section, { lit, still, pace }) {
       if (narrow) return text.bottom + 14 - 10 * ease(x / w, 0.3, 1);
       return Math.max(under - (under - h * 0.07) * ease(x, text.right, full), x < text.right + 40 ? text.bottom + 14 : 0, x < title.right + 60 ? title.bottom + 30 : 0);
     };
-    const x = w * (narrow ? 0.52 : 0.71);
+    const x = w * (narrow ? 0.47 : clamp(0.55 + w / 7000, 0.6, 0.71)); // clear of the tree at the right
     if (Math.min(floor - top(0), floor - top(x)) < 20) { // no room for a tree
       scene = null;
       back.width = front.width = 0;
       return;
     }
-    const size = Math.min((floor - top(x)) * (narrow ? 0.86 : 0.76), w * (narrow ? 0.62 : 0.34), 420);
-    scene = { w, h, top, floor, narrow, lit: lit(), cat: { x, y: floor + size * 0.045, size } };
+    let size = Math.min((floor - top(x)) * (narrow ? 0.86 : 0.76), w * (narrow ? 0.62 : 0.34), 420), y = floor + size * 0.045;
+    if (size < CLOSE) { // too few dots for a face: it sits closer, cut off by the end of the section
+      const tufts = y - size;
+      size = Math.max(CLOSE * 1.2, (h - tufts) * 1.25); y = tufts + size;
+    }
+    scene = { w, h, top, floor, narrow, lit: lit(), cat: { x, y, size } };
 
     const wood = scratch(Math.ceil(w * fine), Math.ceil(h * fine));
     wood.scale(fine, fine);
     drawWood(wood, scene);
     const ink = reader(wood);
-    // The den is an oval that holds the whole lynx and fades out round it.
-    const cx = x, cy = scene.cat.y - size * 0.5, eyeX = x + size * EYES.x, eyeY = scene.cat.y - size * EYES.y;
-    const left = Math.floor(cx - size - pitch), up = Math.floor(cy - size - pitch), wide = Math.ceil(2 * (size + pitch));
-    const inkDen = scratch(Math.ceil(wide * fine), Math.ceil(wide * fine));
-    den = { left, up, wide, fine, pitch, wood: wood.canvas, ink: inkDen, x: [], y: [], fall: [], when: [], dark: "", clear: "" };
+    // The den is an oval that holds all there is to see of the lynx and fades out round it.
+    const cx = x, cy = (y - size + Math.min(y, h)) / 2, eyeX = x + size * EYES.x, eyeY = scene.cat.y - size * EYES.y;
+    const left = Math.max(0, Math.floor(cx - size - pitch)), up = Math.max(0, Math.floor(cy - size - pitch));
+    const wide = Math.min(w, Math.ceil(cx + size + pitch)) - left, high = Math.min(h, Math.ceil(cy + size + pitch)) - up;
+    const inkDen = scratch(Math.ceil(wide * fine), Math.ceil(high * fine));
+    den = { left, up, wide, high, fine, pitch, wood: wood.canvas, ink: inkDen, x: [], y: [], fall: [], when: [], dark: "", clear: "" };
     const rnd = random(8), { dot, end } = press(back, w, h);
     for (let row = 0, v = pitch / 2; v < h; row++, v += pitch * ROW) for (let u = row % 2 ? pitch : pitch / 2; u < w; u += pitch) {
       const fall = 1 - ease(Math.hypot(u - cx, v - cy) / size, 0.52, 0.98);
@@ -87,7 +93,7 @@ export function makeForest(section, { lit, still, pace }) {
     }
     end();
     den.a = new Float32Array(den.x.length); den.b = new Float32Array(den.x.length);
-    Object.assign(front.style, { left: `${left}px`, top: `${up}px`, width: `${wide}px`, height: `${wide}px` });
+    Object.assign(front.style, { left: `${left}px`, top: `${up}px`, width: `${wide}px`, height: `${high}px` });
   };
   /** Copies `from` and draws over it, in the measures of the page. */
   const over = (g, from, x, y, draw) => {
@@ -128,7 +134,7 @@ export function makeForest(section, { lit, still, pace }) {
     const now = [shown, key].join();
     if (now === den.printed) return;
     den.printed = now;
-    const { x, y, a, b, fall, when, pitch, wide } = den, { dot, end } = press(front, wide, wide);
+    const { x, y, a, b, fall, when, pitch, wide, high } = den, { dot, end } = press(front, wide, high);
     for (let i = 0; i < a.length; i++) {
       const part = shown && fall[i] * ease(shown * (1 + SOFT) - when[i], 0, SOFT), r = sizeOf(a[i] + (b[i] - a[i]) * part);
       if (r) dot(x[i], y[i], pitch * r);
@@ -137,18 +143,21 @@ export function makeForest(section, { lit, still, pace }) {
   };
   /** Where the eyes are in the window, from 0 at its top to 1 at its bottom. */
   const level = () => (section.getBoundingClientRect().top + scene.cat.y - scene.cat.size * EYES.y) / innerHeight;
-  const close = ({ x, y }, part) => Math.hypot(x - scene.cat.x, y - scene.cat.y + scene.cat.size / 2) < scene.cat.size * part;
+  const close = ({ x, y }, part) => { // measured each time, because the page may move under a mouse lying still
+    const box = section.getBoundingClientRect(), { cat } = scene;
+    return Math.hypot(x - box.left - cat.x, y - box.top - cat.y + cat.size / 2) < cat.size * part;
+  };
   // A little further out than where it showed itself before it hides, so that it never dithers.
   const wanted = () => {
     if (still.matches || focused || tapped) return 1;
     if (hover.matches) return mouse && close(mouse, shown ? 0.85 : 0.7) ? 1 : 0;
     const y = level(); // without a mouse the eyes are seen first, and then the rest
-    return y > (shown ? 0 : 0.12) && y < (shown ? 0.96 : 0.78) ? 1 : 0;
+    return y > (shown ? 0 : 0.12) && y < (shown ? 0.96 : 0.85) ? 1 : 0;
   };
   const wake = () => { if (scene && near) frame ||= requestAnimationFrame(tick); };
   const tick = (now) => {
     frame = 0;
-    if (!near) return;
+    if (!near || !scene) return;
     if (now - printed < pace - 2) return wake();
     const dt = Math.min(0.06, (now - printed) / 1000), to = wanted();
     printed = now;
@@ -162,26 +171,26 @@ export function makeForest(section, { lit, still, pace }) {
   };
   const nod = () => { // it blinks now and then, but only while somebody can see it
     clearTimeout(timer);
-    if (!near || still.matches) return;
+    if (!near || !scene || still.matches) return;
     timer = setTimeout(() => {
       const y = level();
       if (y > 0 && y < 1) { blinkAt = performance.now(); wake(); }
       nod();
     }, 2200 + Math.random() * 4200);
   };
-  const place = (e) => { const box = section.getBoundingClientRect(); return { x: e.clientX - box.left, y: e.clientY - box.top }; };
+  const place = (e) => ({ x: e.clientX, y: e.clientY });
   section.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch" && scene) { mouse = place(e); wake(); } }, { passive: true });
   section.addEventListener("pointerleave", () => { mouse = null; wake(); });
   section.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" && scene) { tapped = close(place(e), 0.8); wake(); } }, { passive: true });
   section.addEventListener("focusin", (e) => { focused = e.target.matches(":focus-visible"); wake(); });
   section.addEventListener("focusout", () => { focused = false; wake(); });
-  addEventListener("scroll", () => { if (near && !hover.matches && wanted() !== shown) wake(); }, { passive: true });
+  addEventListener("scroll", () => { if (near && scene && wanted() !== shown) wake(); }, { passive: true });
 
   /** Print it all again: the size, the colours or the wish for less motion changed. */
   const refresh = () => {
     if (!near) { stale = true; return; } // once it is near the window again
     build();
-    if (!scene) return;
+    if (!scene) return nod(); // which only stops it
     if (still.matches) { shown = 1; look = blink = 0; }
     print();
     wake();

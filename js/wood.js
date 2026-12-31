@@ -148,6 +148,14 @@ function drawRidges(g, { w, h, top, floor, narrow }) {
   }
 }
 
+/** Where pale ink prints the lights, the clearing in front has some. */
+function drawGround(g, { w, h, floor }) {
+  g.globalCompositeOperation = "destination-over";
+  g.fillStyle = fade(g, 0, floor, 0, h, 0.42, 0);
+  g.fillRect(0, floor, w, h - floor);
+  g.globalCompositeOperation = "source-over";
+}
+
 /** Everything but the lynx. `top(x)` is how high the trees may reach, `floor` where the
  *  clearing in front of them starts, and `cat` where the lynx sits. */
 export function drawWood(g, scene) {
@@ -175,7 +183,7 @@ export function drawWood(g, scene) {
       pen.light(path([[x + lean, floor - room(x)], [x + lean + wide * 0.5, floor - room(x)], [x + wide * 0.6, floor + 12], [x - wide * 0.15, floor + 12]]), fade(g, 0, floor - room(x) * 0.42, 0, floor, 0, k, k * 0.8));
     }
   });
-  if (lit) { g.globalCompositeOperation = "destination-over"; g.fillStyle = fade(g, 0, floor, 0, h, 0.42, 0); g.fillRect(0, floor, w, h); g.globalCompositeOperation = "source-over"; }
+  if (lit) drawGround(g, scene);
   // A few trees stand forward in the light, clear of the lynx.
   for (const [x, k, seed] of narrow ? [[0.03, 0.9, 3], [0.98, 0.9, 6]] : [[0.03, 0.96, 3], [0.955, 0.95, 6]]) {
     const base = floor + (h - floor) * (0.2 + 0.4 * k);
@@ -186,19 +194,17 @@ export function drawWood(g, scene) {
 /** What opens round the lynx: the ridges behind, going down into mist, and on pale paper
  *  some trunks further in. */
 export function drawClearing(g, scene) {
-  const { floor, top, cat: { x, size }, lit, narrow } = scene, left = x - size * 1.2, foot = floor + (lit ? 2 : 15);
-  const pen = pens(g, lit), here = path([[left, 0], [left + size * 2.4, 0], [left + size * 2.4, foot], [left, foot]]);
-  pen.cut(here);
+  const { h, floor, top, cat: { x, size }, lit, narrow } = scene, left = x - size * 1.2;
+  const pen = pens(g, lit), down = (y) => path([[left, 0], [left + size * 2.4, 0], [left + size * 2.4, y], [left, y]]), here = down(floor);
+  pen.cut(down(h)); // the feet of the trees in front too
   pen.inside(here, () => {
     drawRidges(g, scene);
     g.globalCompositeOperation = "destination-out";
-    g.fillStyle = fade(g, 0, top(x), 0, floor - size * 0.3, 0, narrow ? 0.7 : 0.45, 1);
+    g.fillStyle = fade(g, 0, top(x), 0, floor, 0, 0.6, narrow ? 0.8 : 0.88); // never all of it, or the mist would end in a line
     g.fill(here);
     g.globalCompositeOperation = "source-over";
   });
-  // Soft edges leave a trace of the ridges along the foot, enough for a row of tiny dots.
-  pen.cut(path([[left, foot - 3], [left + size * 2.4, foot - 3], [left + size * 2.4, foot + 1.5], [left, foot + 1.5]]));
-  if (lit) return;
+  if (lit) return drawGround(g, scene);
   for (const [at, wide, k] of [[-0.84, 0.05, 0.5], [-0.7, 0.022, 0.3], [-0.41, 0.036, 0.34], [0.34, 0.022, 0.26], [0.5, 0.046, 0.42], [0.8, 0.034, 0.45]]) {
     const l = x + at * size, r = l + wide * size, high = top(l) + size * 0.1;
     pen.dark(path([[l + 2, high], [r - 2, high], [r + 1, floor + 3], [l - 1, floor + 3]]), fade(g, 0, high, 0, high + size * 0.4, 0, k));
@@ -269,24 +275,22 @@ function face(g, pen, lit, look, blink) {
   pen.darkLine(open([T, 22], [T, 29]), 2.4, 0.95);
   pen.lay(path(blob([T - 9.5, 13], [T, 11], [T + 9.5, 13], [T + 5.5, 20.5], [T, 24.5], [T - 5.5, 20.5])), 0.88);
   // The eyes: pale, ringed in black, with a line running down beside the nose. Slanted,
-  // the inner corner low, the upper lid nearly straight: a steady look.
+  // the inner corner low, the upper lid nearly straight: a steady look. Larger than a
+  // lynx has them, so that each keeps a few pale dots round its pupil.
   both((s) => {
-    const x = T + s * 18.5 * (1 - s * turn * 0.12), y = -1.5, o = 1 - blink;
+    const x = T + s * 19.5 * (1 - s * turn * 0.12), y = -2, o = 1 - blink;
     const lid = (big) => {
-      const inner = [x - s * (9 + big * 1.5), y + 4.5 + big * 0.7], outer = [x + s * (8.5 + big), y - 3 + blink * 3];
-      return path([...spline([inner, [x - s * 3.5, y - (2.2 + big) * o + 3.4 * blink], [x + s * 3.5, y - (4 + big) * o + 2.4 * blink], outer]), ...spline([outer, [x + s * 4.5, y + 3.6 + big], [x - s * 2.5, y + 5.6 + big], inner])]);
+      const inner = [x - s * (12 + big * 1.4), y + 6 + big * 0.7], outer = [x + s * (12 + big), y - 4.5 + blink * 5];
+      return path([...spline([inner, [x - s * 5, y - (4 + big) * o + 4.5 * blink], [x + s * 5, y - (7 + big) * o + 3.5 * blink], outer]), ...spline([outer, [x + s * 6.5, y + 5.5 + big], [x - s * 3.5, y + 8 + big], inner])]);
     };
-    pen.dark(lid(2.9), 1);
-    pen.darkLine(open([x - s * 11, y + 6], [x - s * 11.5, y + 14]), 3, 0.85);
-    pen.darkLine(open([x + s * 10, y - 2], [x + s * 17, y + 1.5]), 2.6, 0.7);
+    pen.dark(lid(3.6), 1);
+    pen.darkLine(open([x - s * 14, y + 8], [x - s * 13, y + 16]), 3, 0.85);
+    pen.darkLine(open([x + s * 13, y - 3], [x + s * 19, y + 2]), 2.6, 0.7);
     if (o < 0.15) return;
-    // No white shows in a cat's eye: a pale iris fills it, and a dark corner tells where it looks.
-    const eye = lid(0.5);
-    pen.lay(eye, 1);
-    pen.inside(eye, () => {
-      pen.light(path(oval(x + look * 3.2, y + 0.3, 7.4, 7)), 0.95);
-      pen.dark(path(oval(x + look * 4, y + 0.3, 3.6, 3.9)), 1);
-    });
+    // No white shows in a cat's eye: a pale iris fills it, and a dark pupil tells where it looks.
+    const eye = lid(0);
+    pen.lay(eye, 0);
+    pen.inside(eye, () => pen.dark(path(oval(x + look * 4, y + 0.5, 3.4, 5.2)), 1));
   });
 }
 

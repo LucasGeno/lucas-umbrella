@@ -88,6 +88,7 @@
 .wood canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .forest .say { width: auto; }
 .forest h2 { margin-top: 0; }
+.forest h2 a { scroll-margin-bottom: 55svh; } /* a tab to it brings the lynx into the window too */
 .forest .say p { max-width: min(30em, 50cqi); }
 
 /* ---- back cover ---- */

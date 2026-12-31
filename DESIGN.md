@@ -70,7 +70,8 @@ them.
   hairline grids.
 - **Landing only:** the forest is a paper field of about 70% of the window's height
   between the writing and the back cover. The words stand in its sky and no tree comes
-  near them. On phones it lies below the words.
+  near them. On phones it lies below the words. A lynx under 270px high has too few dots
+  for a face, so there it sits closer and the end of the section cuts it off.
 - **Landing only:** sizes follow the width of the page (`cqi`). Text and picture
   sit side by side above 760px; below that the words come first and the picture is
   cropped by the bottom of its band.
@@ -93,7 +94,7 @@ them.
 - Blue ink on light paper prints the shadows. Pale ink on blue, which is every band
   and the whole dark theme, prints the lights. A round thing is relit, never inverted.
 - Print a picture large: 84 dots across, with 3.9px or more between them. Below
-  about 180px it turns muddy, so leave it out.
+  about 180px it turns muddy, so leave it out. An eye needs a few pale dots round its pupil.
 - The portrait has 104 dots across, about as coarse as the project pictures, each
   sized by the photo. Nothing in it is drawn or corrected by hand.
 - Dots are decoration: `aria-hidden`, and the page is whole without them.

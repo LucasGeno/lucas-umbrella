@@ -6,13 +6,14 @@ import { readFileSync } from "node:fs";
 import { makeForest } from "./js/forest.js";
 import { drawBody, drawClearing, drawEyes, drawHead, drawWood } from "./js/wood.js";
 
-let clock = 1000, frames = [], timers = [], prints = 0, drawn = 0;
+let clock = 1000, frames = [], timers = [], prints = 0, drawn = 0, dots = [];
 const pen = (canvas) => new Proxy({}, {
-  get: (_, key) => (...a) => {
+  get: (_, key) => key === "canvas" ? canvas : (...a) => {
     if (key === "getImageData") return { data: new Uint8ClampedArray(a[2] * a[3] * 4).fill(200) };
     if (/^create.*Gradient$/.test(key)) return { addColorStop(at, colour) { assert.ok(at >= 0 && at <= 1 && !/NaN|Infinity/.test(colour), "a gradient a browser takes"); } };
     if (key === "clearRect" && canvas.shown) prints++;
     if (key === "fill" && !canvas.shown) drawn++;
+    if (key === "arc" && canvas.shown) dots.push({ canvas, x: a[0], y: a[1] });
     assert.ok(a.every((x) => typeof x !== "number" || Number.isFinite(x)), `${String(key)} gets real numbers`);
   },
   set: () => true,
@@ -24,7 +25,7 @@ const listen = (at) => (type, f) => (at[type] ??= []).push(f);
 const page = ({ width = 1200, height = 630, hover = true, reduced = false } = {}) => {
   const on = {}, media = {};
   let near = () => {}, sized = () => {}, top = 100, shown = height;
-  frames = []; timers = []; prints = drawn = 0;
+  frames = []; timers = []; prints = drawn = 0; dots = [];
   const rect = (left, y, w, h) => ({ left, top: y, right: left + w, bottom: y + h, width: w, height: h });
   const words = [{ box: () => rect(40, top + 60, 700, 70) }, { box: () => rect(40, top + 150, 520, 130) }];
   const holder = { get clientHeight() { return shown; }, append: (...all) => { for (const c of all) c.shown = true; } };
@@ -43,7 +44,7 @@ const page = ({ width = 1200, height = 630, hover = true, reduced = false } = {}
   performance.now = () => clock;
   const section = {
     clientWidth: width, get clientHeight() { return shown || 250; }, addEventListener: listen(on),
-    getBoundingClientRect: () => rect(0, top, width, height),
+    getBoundingClientRect: () => rect(0, top, width, shown || 250),
     querySelector: (s) => (s === ".wood" ? holder : { children: words }),
   };
   const still = { matches: reduced };
@@ -52,7 +53,7 @@ const page = ({ width = 1200, height = 630, hover = true, reduced = false } = {}
     forest, near: (yes = true) => near(yes),
     fire: (type, e = {}) => { for (const f of on[type] ?? []) f(e); },
     scrollTo: (y) => { top = y; for (const f of on.scroll) f(); },
-    hide: () => { shown = 0; sized(); },
+    resize: (h) => { shown = h; sized(); },
   };
 };
 /** Lets `ms` pass and returns how many prints that took. */
@@ -79,7 +80,8 @@ const mouse = (x, y) => ({ pointerType: "mouse", clientX: x, clientY: y + 100 })
   const blink = pass(2000);
   assert.ok(blink >= 2 && blink <= 9, `but for a blink (${blink} prints)`);
   p.fire("pointermove", mouse(200, 150));
-  assert.ok(pass(1500) < 24, "from afar only its eyes follow the pointer");
+  const following = pass(1500);
+  assert.ok(following >= 4 && following < 24, `from afar only its eyes follow the pointer (${following})`);
   pass(200);
   p.fire("pointermove", mouse(850, 430));
   const opening = pass(1000);
@@ -96,6 +98,30 @@ const mouse = (x, y) => ({ pointerType: "mouse", clientX: x, clientY: y + 100 })
   const before = prints;
   p.near();
   assert.ok(prints >= before + 2, "colours that changed meanwhile are printed once it is near again");
+}
+{ // the edge of what is near, and a page that moves under a mouse lying still
+  const p = page();
+  p.near(); pass(300);
+  const settle = (x) => { p.fire("pointermove", mouse(x, 430)); return pass(2000) >= 20; }; // more than its eyes and a blink
+  let inside = 300, outside;
+  while (!settle(inside)) { inside += 10; assert.ok(inside < 850, "it shows itself somewhere"); }
+  for (outside = inside; !settle(outside);) { outside -= 10; assert.ok(outside > 0, "and hides somewhere"); }
+  assert.ok(inside - outside >= 30, `it hides further out than it shows itself (${inside}, ${outside})`);
+  p.fire("pointermove", mouse(850, 430)); pass(2000);
+  while (frames.length) pass(16);
+  p.scrollTo(600);
+  assert.ok(frames.length && pass(400) >= 7, "it melts back when the page takes it away from the mouse");
+}
+{ // below the window, but not far
+  const p = page();
+  p.scrollTo(810); p.near(); pass(300);
+  assert.equal(pass(9000), 0, "it does not blink where nobody can see it");
+}
+{ // a phone
+  const p = page({ width: 390, height: 600, hover: false });
+  p.near();
+  const apart = dots.map((d, i) => (i && d.canvas === dots[i - 1].canvas && d.y === dots[i - 1].y ? d.x - dots[i - 1].x : Infinity));
+  assert.ok(Math.min(...apart) > 3.89 && Math.min(...apart) < 5, "its dots are no finer than the others on the page");
 }
 { // the keyboard
   const p = page();
@@ -130,7 +156,7 @@ const mouse = (x, y) => ({ pointerType: "mouse", clientX: x, clientY: y + 100 })
   const p = page();
   p.near(); pass(300);
   const before = prints;
-  p.hide();
+  p.resize(0);
   assert.equal(prints, before, "a hidden wood is not drawn again");
   p.fire("pointermove", mouse(850, 430));
   assert.ok(pass(1000) >= 12, "and is still there afterwards");
@@ -139,6 +165,15 @@ const mouse = (x, y) => ({ pointerType: "mouse", clientX: x, clientY: y + 100 })
   const p = page({ height: 300 });
   p.near();
   assert.equal(pass(9000) + drawn, 0, "without room for a tree there is no wood");
+  const touch = page({ height: 300, hover: false });
+  touch.near();
+  touch.scrollTo(50);
+  assert.equal(pass(9000), 0, "nor anything to do on a scroll");
+  const less = page();
+  less.near();
+  less.fire("pointermove", mouse(850, 430));
+  less.resize(300);
+  assert.equal(pass(9000), 0, "nor when the room is lost while it moves or waits to blink");
 }
 
 // Every drawing prints something on both papers, and not the same.
@@ -159,5 +194,6 @@ for (const draw of [drawWood, drawClearing, drawEyes, drawBody, drawHead]) {
 const css = readFileSync("css/landing.css", "utf8");
 assert.match(css, /\.no-pictures :is\([^)]*\.wood\) \{ display: none; \}/, "no canvas to trust, no wood");
 assert.match(css, /:is\(\.no-pictures \.forest, \.forest\.no-pictures\) \{ min-height: 0;/, "and no room kept for it");
+assert.match(css, /\.forest h2 a \{ scroll-margin-bottom: \d+svh; \}/, "a tab to the title brings the lynx into the window");
 
 console.log("forest ok");
