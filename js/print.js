@@ -26,6 +26,9 @@ export function canPrint() {
   } catch { return false; }
 }
 
+/** How large a dot is for its ink, as a part of the pitch. Solid ink closes the gaps. */
+export const sizeOf = (ink) => (ink > 0.93 ? 0.59 : ink < 0.03 ? 0 : Math.sqrt(ink) * 0.56);
+
 /** Draws picture `name` and returns how large the dot at (x, y) is, as a part of
  *  the pitch. x and y run from 0 to 1 across the picture. */
 export function radii(name, lit, t) {
@@ -37,10 +40,7 @@ export function radii(name, lit, t) {
   pictures[name](sheet, lit, t);
   sheet.restore();
   const px = sheet.getImageData(0, 0, SIDE, SIDE).data;
-  return (x, y) => {
-    const ink = px[(Math.floor(y * SIDE) * SIDE + Math.floor(x * SIDE)) * 4 + 3] / 255;
-    return ink > 0.93 ? 0.59 : ink < 0.03 ? 0 : Math.sqrt(ink) * 0.56; // solid ink closes the gaps
-  };
+  return (x, y) => sizeOf(px[(Math.floor(y * SIDE) * SIDE + Math.floor(x * SIDE)) * 4 + 3] / 255);
 }
 
 /** Clears the canvas, sized to its box, and hands over a function that puts a dot
