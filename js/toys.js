@@ -36,7 +36,7 @@ export function makeGrapes() {
     if (stem || spoke) pairs.push({ a, b, long, k: STEM });
     else if (a >= FIRST) pairs.push(long < REACH ? { a, b, long, k: NET } : { a, b, long: ROOM, k: 0 });
   }
-  let held = null, wind = 0, awake = false, free = 0, stamp = 0;
+  let held = null, awake = false, free = 0, stamp = 0;
   let shown = rest; // how it hung when `stamp` last changed
   const kick = (from, how) => {
     for (let i = 1; i < nodes.length; i++) how(nodes[i], i, Math.exp(-((rest[i].x - from.x) ** 2 + (rest[i].y - from.y) ** 2) / 700));
@@ -46,7 +46,7 @@ export function makeGrapes() {
   const tick = evenly((h) => {
     // Grapes shaken past each other could lock there. Left alone for a while the net
     // lets go, and each one drifts home.
-    free = held || wind ? 0 : free + h;
+    free = held ? 0 : free + h;
     const firm = clamp((7 - free) / 3, 0, 1);
     for (let i = 0; i < pairs.length; i++) {
       const pair = pairs[i], a = pair.a, k = pair.k, long = pair.long;
@@ -59,13 +59,12 @@ export function makeGrapes() {
       const v = pull * h / 2;
       p.vx += v * ux; p.vy += v * uy; q.vx -= v * ux; q.vy -= v * uy;
     }
-    wind = Math.abs(wind) < 0.5 ? 0 : wind * Math.exp(-h * 7);
-    let most = Math.abs(wind);
+    let most = 0;
     nodes[0].x = rest[0].x; nodes[0].y = rest[0].y; nodes[0].vx = 0; nodes[0].vy = 0; // the peg
     for (let i = 1; i < nodes.length; i++) {
-      const n = nodes[i], home = rest[i], deep = home.y / 60, back = i === LEAF ? 3 * HOME : HOME;
-      n.vx += h * (back * (home.x - n.x) - AIR * n.vx + wind * deep);
-      n.vy += h * (back * (home.y - n.y) - AIR * n.vy + Math.abs(wind) * 0.25 * deep);
+      const n = nodes[i], home = rest[i], back = i === LEAF ? 3 * HOME : HOME;
+      n.vx += h * (back * (home.x - n.x) - AIR * n.vx);
+      n.vy += h * (back * (home.y - n.y) - AIR * n.vy);
       if (held && held.i === i) {
         n.vx += h * (GRIP * (held.x - n.x) - 60 * n.vx);
         n.vy += h * (GRIP * (held.y - n.y) - 60 * n.vy);
@@ -109,11 +108,6 @@ export function makeGrapes() {
       });
     },
     stir(p) { kick(p, (n, _i, near) => { n.vx += (p.x > 50 ? -26 : 26) * near; }); },
-    /** The page went `px` further: the bunch is dragged along and swings after it. */
-    scroll(px) {
-      wind = clamp(wind + px * 1.1, -260, 260);
-      if (Math.abs(wind) > 2) awake = true;
-    },
     step(dt) {
       if (awake) tick(dt);
       if (nodes.some((n, i) => Math.hypot(n.x - shown[i].x, n.y - shown[i].y) > SEEN)) {
@@ -126,7 +120,7 @@ export function makeGrapes() {
       if (awake) stamp++;
       shown = rest;
       nodes.forEach((n, i) => Object.assign(n, rest[i], { vx: 0, vy: 0 }));
-      held = null; wind = free = 0; awake = false;
+      held = null; free = 0; awake = false;
     },
     pose: () => nodes,
     key: () => stamp, // a bunch held still trembles for long, but shows nothing new
@@ -234,12 +228,12 @@ export function makeBicycle() {
       const way = toy.left + 1 + x + base;
       return way - toy.lap * Math.floor(way / toy.lap) - toy.left - 1;
     },
-    pose: (base) => wheels.map((w) => ({
-      turn: w.turn + base / ROUND,
+    pose: () => wheels.map((w) => ({
+      turn: w.turn,
       // Prints come 24 a second: faster than this, spokes would seem to turn back.
       blur: clamp((Math.abs(w.spin + (goal || x ? v / ROUND : 0)) - 4) / 3, 0, 1),
     })),
-    key: (base) => toy.pose(base).map((w) => `${w.turn.toFixed(2)} ${w.blur.toFixed(1)}`).join(),
+    key: () => toy.pose().map((w) => `${w.turn.toFixed(2)} ${w.blur.toFixed(1)}`).join(),
   };
   return toy;
 }

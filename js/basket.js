@@ -263,7 +263,7 @@ export function makeBasket() {
   // "lifted" out by the scroll, or "out" of the picture.
   const parts = HEAP.map(({ x, y, a }) => ({ x, y, a, vx: 0, vy: 0, va: 0, sx: 0, sy: 0, way: "in", wait: 0, lull: 0, want: true }));
   const basket = { x: 0, y: 0, tilt: 0, vx: 0, vy: 0, vt: 0 };
-  let held = null, awake = false, calm = 0, stay = 0, stamp = 0, scroll = 1;
+  let held = null, awake = false, calm = 0, stay = 0, stamp = 0, scroll = 1, scrolledOnce = false;
   const home = (p, i) => Object.assign(p, { x: HEAP[i].x, y: HEAP[i].y, a: HEAP[i].a, vx: 0, vy: 0, va: 0, sx: 0, sy: 0, wait: 0, lull: 0, way: "in" });
   const away = (p, i) => Object.assign(home(p, i), { y: HIGH - 40, way: "out" });
   const rouse = () => { awake = true; calm = 0; };
@@ -281,8 +281,8 @@ export function makeBasket() {
       const want = t >= HEAP[i].when;
       if (want === p.want) return;
       p.want = want;
-      if (!awake || leap) { if (held?.i === i) held = null; still(p, i); return; }
-      rouse();
+      if (leap || (!awake && !scrolledOnce)) { if (held?.i === i) held = null; still(p, i); return; }
+      rouse(); stay = 0.25;
       if (!want) { if (held?.i === i) held = null; if (p.way !== "out") p.way = "lifted"; }
       else if (p.way === "out") send(p, i, 0);
       else p.way = "gone"; // caught on its way out: it falls back from there
@@ -500,8 +500,8 @@ export function makeBasket() {
       rouse();
       parts.forEach((q, i) => { if (q.way === "in") { const near = Math.exp(-((q.x - p.x) ** 2 + (q.y - p.y) ** 2) / 1800); q.vy -= 14 + 34 * near; q.va += (i % 2 ? 0.5 : -0.5); } });
     },
-    /** The page moves: what the scroll has reached is told by `key` and `pose`, just after. */
-    scroll() { rouse(); stay = 0.25; },
+    /** The page moves: only wake if `reach(t)` crosses a part threshold, or keep an active drop going. */
+    scroll() { scrolledOnce = true; if (awake) stay = 0.25; },
     step(dt) {
       if (awake) tick(dt);
       if (awake) {
@@ -538,7 +538,11 @@ export function makeBasket() {
             const right = 95 - Math.max(0, py - 65) * 0.17;
             if (p.y > 50 || Math.abs(p.a) >= 0.35 || px + 3 >= right) return false;
           }
-        } else if (p.y + REACH[i] > 65 && (p.x - REACH[i] < 13 || p.x + REACH[i] > 87)) return false;
+        } else if (p.y + REACH[i] > 65) {
+          // The tapered front starts at x = 5..95 at y = 65 and narrows by 0.17 per unit down.
+          const inset = 5 + Math.max(0, p.y + REACH[i] - 65) * 0.17;
+          if (p.x - REACH[i] < inset || p.x + REACH[i] > 100 - inset) return false;
+        }
       }
       return true;
     },

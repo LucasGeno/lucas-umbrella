@@ -135,10 +135,8 @@ const measure = (art) => {
  *  finished, so a jump or a full-page capture never finds it half made. */
 const scrolled = ({ name, top, height }) => {
   const view = innerHeight, y = top - scrollY, done = still.matches || y > view;
-  // 0 when the band's top edge is `from` down the window, 1 at `to`.
-  const reach = (from, to) => (done ? 1 : clamp((view * from - y) / (view * (from - to))));
   return {
-    grown: top < view ? 1 : reach(0.98, 0.54), // in the first window it is there from the start
+    grown: 1, // bands appear full from the start; scrolling never swells every dot
     t: toys[name].scrolled?.({ done, y, top, view, height, clamp }) ?? 0,
   };
 };
@@ -170,18 +168,36 @@ function show(art, hidden = false) {
   const pose = toy.pose(t);
   // While the basket stands still and parts stay above its front, only the upper box can change.
   const upperNow = grown === 1 && !dentNow && !!toy.upper?.(pose);
-  const useUpper = !hidden && art.upper && upperNow && !art.clipped;
-  let clip = null;
-  if (useUpper) clip = { x: map.leftPx, y: 0, w: SIDE, h: 186 };
-  else if (!hidden && !dentNow && (vy0 > 0 || vy1 < SIDE)) clip = { x: 0, y: vy0, w: map.widePx, h: vy1 - vy0 };
-  art.upper = useUpper || (upperNow && !clip);
-  art.clipped = !useUpper && !!clip;
-  if (art.clipped) { art.visY0 = vy0; art.visY1 = vy1; }
+  const useUpper = !hidden && art.upper && upperNow && !uncovered;
+  let clip = null, uy0 = 0, uy1 = 186;
+  if (useUpper) {
+    uy0 = Math.min(186, vy0); uy1 = Math.min(186, vy1);
+    clip = uy1 > uy0 ? { x: map.leftPx, y: uy0, w: SIDE, h: uy1 - uy0 } : { x: map.leftPx, y: 0, w: SIDE, h: 1 };
+  } else if (!hidden && !dentNow && (vy0 > 0 || vy1 < SIDE)) {
+    clip = { x: 0, y: vy0, w: map.widePx, h: vy1 - vy0 };
+  }
+  art.upper = useUpper || (upperNow && (!clip || (vy0 <= 0 && vy1 >= SIDE)));
+  art.clipped = useUpper ? (uy0 > 0 || uy1 < 186) : !!clip;
+  if (art.clipped) {
+    art.visY0 = useUpper ? uy0 : vy0;
+    art.visY1 = useUpper ? (uy1 < 186 ? uy1 : SIDE) : vy1;
+  }
 
   const { px } = inkOf(name, isLit(art.el), pose, room, art.after, clip);
   const { sx, off, rowY, upperIdx, upperOff } = map, { xs, ys, cols, rows } = screen;
-  if (useUpper) {
+  if (useUpper && clip.y === 0 && clip.h === 186) {
     for (let k = 0; k < upperIdx.length; k++) screen.set(upperIdx[k], px[upperOff[k]]);
+  } else if (useUpper) {
+    const uy0 = clip.y, uy1 = clip.y + clip.h, rw = clip.w;
+    for (let r = 0; r < rows; r++) {
+      const fy = rowY[r];
+      if (fy < uy0 || fy >= uy1) continue;
+      const base = r * cols, rowOff = (fy - uy0) * rw;
+      for (let i = base, end = base + cols; i < end; i++) {
+        const fx = sx[i] - map.leftPx;
+        if (fx >= 0 && fx < SIDE) screen.set(i, px[(rowOff + fx) * 4 + 3]);
+      }
+    }
   } else if (grown === 1 && !dentNow && !clip) {
     for (let i = 0; i < off.length; i++) screen.set(i, off[i] < 0 ? 0 : px[off[i]]);
   } else {
@@ -280,12 +296,12 @@ const ahead = new IntersectionObserver(([e]) => {
   import("./forest.js")
     .then(({ makeForest }) => { forest = makeForest(woods, { lit: () => isLit(woods), still, pace: PRINT }); })
     .catch(() => woods.classList.add("no-pictures")); // close the room kept for it
-}, { rootMargin: "100% 0px" });
+}, { rootMargin: "40% 0px" });
 
 // ---- scrolling ----
 // A print costs more than a frame on a slow machine, so there are at most 24 a
 // second, one band at a time. The page itself scrolls freely in between.
-let due = 0, printed = 0, next = 0, looking = false;
+let due = 0, printed = 0, next = 0, lookTimer = 0;
 function catchUp(now) {
   due = 0;
   for (const art of bands) if (art.seen && art.size) place(art, scrolled(art).t);
@@ -313,9 +329,9 @@ addEventListener("scroll", () => {
   // a mouse lying still are not pointed at. It counts again once it moves.
   pointed = null;
   over = undefined;
-  if (looking) return;
-  looking = true;
-  setTimeout(() => { looking = false; look(); }, 90);
+  // Wait until scrolling pauses before starting a sheet morph so it never competes with scroll frames.
+  clearTimeout(lookTimer);
+  lookTimer = setTimeout(() => { lookTimer = 0; look(); }, 140);
 }, { passive: true });
 for (const type of ["wheel", "touchmove"]) addEventListener(type, () => { focused = null; }, { passive: true });
 
