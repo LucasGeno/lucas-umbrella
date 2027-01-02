@@ -1,5 +1,5 @@
-// Behaviour shared by the landing page and the error pages: the theme button and
-// the wordmark. The landing page's pictures are in landing.js. Every page works without it.
+// Behaviour shared by the landing page and the error pages: the theme button, the
+// bar and the wordmark. The landing page's pictures are in landing.js. Every page works without it.
 const root = document.documentElement;
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -64,6 +64,20 @@ addEventListener("pageshow", (e) => {
   if ((theme === "dark" || theme === "light") && theme !== root.dataset.theme) wear(theme);
 });
 showTheme();
+
+// ---- the bar scrolls away with the page, and comes back as soon as a reader turns back up ----
+const bar = document.querySelector(".home-bar"), UP = 24, DOWN = 8; // px that count as turning round
+let back = false, turned = scrollY; // whether the bar is back, and where the page last turned
+addEventListener("scroll", () => {
+  const y = Math.min(Math.max(0, scrollY), root.scrollHeight - innerHeight); // past the ends a phone only bounces
+  turned = back ? Math.min(turned, y) : Math.max(turned, y);
+  if (y && Math.abs(y - turned) < (back ? DOWN : UP)) return;
+  back = y > 0 && !back;
+  turned = y;
+  root.classList.toggle("bar-back", back);
+}, { passive: true });
+// Its links wrap in a narrow window: what it must not cover needs its height.
+new ResizeObserver(() => root.style.setProperty("--bar", `${bar.offsetHeight}px`)).observe(bar);
 
 // ---- wordmark: letters near the pointer go thin and spring back ----
 const REST = 760, THIN = 130, STIFFNESS = 150, DAMPING = 11;

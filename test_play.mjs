@@ -1,8 +1,9 @@
-// The pictures one can play with, without a browser: how the grapes, the bicycle and
-// the house move (js/toys.js), and how a hand takes hold and lets go (js/play.js).
+// The pictures one can play with, without a browser: how the grapes and the bicycle
+// (js/toys.js) and the basket (js/basket.js) move, and how a hand takes hold and lets go (js/play.js).
 import assert from "node:assert/strict";
 import { BUNCH, HUBS } from "./js/pictures.js";
-import { makeBicycle, makeGrapes, makeHouse } from "./js/toys.js";
+import { makeBasket } from "./js/basket.js";
+import { makeBicycle, makeGrapes } from "./js/toys.js";
 
 const run = (toy, seconds, rate = 60) => { for (let i = 0; i < seconds * rate; i++) toy.step(1 / rate); };
 const settles = (toy, most, what) => { let s = 0; while (toy.awake && s < most) { run(toy, 0.1); s += 0.1; } assert.ok(!toy.awake, `${what} comes to rest within ${most}s`); };
@@ -140,21 +141,54 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
   assert.ok(turn()[0] > still[0] + 0.3 && b.shift(0) === 0, "when a mouse comes near, the wheel in full view stirs");
 }
 
-// ---- the house ----
+// ---- the basket ----
 {
-  const h = makeHouse();
-  assert.deepEqual(h.pose(0), { door: 0, up: 0, side: 0 }, "it starts dark and shut");
-  assert.deepEqual(h.pose(1), { door: 1, up: 1, side: 1 }, "scrolling opens it");
-  assert.equal(h.hit({ x: 75, y: 80 }).name, "door", "the open door is where it swung to");
-  assert.equal(h.hit({ x: 90, y: 30 }), null, "the roof is only a roof");
-  h.push({ name: "door" });
-  settles(h, 3, "the door");
-  assert.equal(h.pose(1).door, 0, "a click shuts it");
-  assert.equal(h.hit({ x: 75, y: 80 }), null, "and nothing is left where it stood");
-  h.push({ name: "up" }, null, true);
-  assert.deepEqual(h.pose(1), { door: 0, up: 0, side: 1 }, "without motion a lamp is simply out");
-  assert.deepEqual(h.pose(0), { door: 0, up: 0, side: 0 }, "scrolling still moves what nobody has set");
-  assert.deepEqual(h.pose(1), { door: 0, up: 0, side: 1 }, "and what somebody has set stays");
+  const t = makeBasket(), names = ["wheel", "saddle", "bottle", "ring"], home = JSON.stringify(t.pose(1));
+  const inside = () => t.pose(level).parts.map((p, i) => p && names[i]).filter(Boolean);
+  let level = 0;
+  assert.deepEqual(inside(), [], "it starts empty");
+  level = 1;
+  assert.deepEqual(inside(), names, "scrolling fills it");
+  assert.ok(t.hit({ x: 50, y: 62 }).basket && t.hit({ x: 50, y: 2 }).basket, "the basket is held by its rim or its handle");
+  assert.equal(names[t.hit({ x: 20, y: 30 }).i], "wheel", "and a part by itself");
+  assert.equal(t.hit({ x: 2, y: 5 }), null, "beside it there is nothing");
+  level = 0.5; t.scroll(0); inside(); run(t, 0.1);
+  assert.equal(inside().length, 4, "scrolling back lifts parts out, before one's eyes");
+  settles(t, 6, "the basket");
+  assert.deepEqual(inside(), ["wheel", "bottle"], "until only those are left that came before");
+  level = 1; t.pose(1); settles(t, 6, "the basket"); t.settle();
+
+  const wheel = t.hit({ x: 20, y: 30 });
+  t.grab(wheel, { x: 20, y: 30 }); t.drag({ x: 10, y: 24 }); run(t, 0.4);
+  t.drag({ x: -900, y: 24 }); run(t, 1);
+  assert.ok(t.parts[0].x - 23 > -100 * makeBasket.room - 4, "a hand keeps it on the canvas");
+  t.drop({ x: -500, y: -100 }); run(t, 0.1);
+  assert.ok(t.parts[0].x < 0, "a part can be thrown out");
+  settles(t, 8, "a basket something was thrown from");
+  assert.equal(JSON.stringify(t.pose(1)), home, "it comes back, exactly to its place");
+
+  let seed = 5, high = 0;
+  const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647, any = () => ({ x: chance() * 120 - 10, y: chance() * 110 });
+  for (let turn = 0; turn < 60; turn++) {
+    for (let k = 0; k < 12; k++) {
+      const p = any(), part = t.hit(p);
+      if (part && chance() < 0.6) { t.grab(part, p); for (let i = 0; i < 12; i++) { t.drag(any()); t.step(chance() * 0.05); } t.drop({ x: chance() * 1200 - 600, y: chance() * 1200 - 600 }); }
+      else if (part) t.push(part, p); else t.stir(p);
+      run(t, chance() * 0.3);
+    }
+    settles(t, 12, "a shaken basket");
+    assert.equal(JSON.stringify(t.pose(1)), home, "however it was treated");
+  }
+  for (let i = 0; i < 40; i++) { t.push({ basket: true }, { x: 40, y: 80 }); for (let k = 0; k < 9; k++) { t.step(0.016); high = Math.min(high, t.basket.y); } }
+  assert.ok(high > -9, "forty clicks do not launch it");
+
+  // Where the page stands, in numbers: in the first window the wheel comes by itself.
+  const at = (scroll, top) => makeBasket.scrolled({ done: false, y: top - scroll, top, view: 900, height: 600, clamp: (x) => Math.min(1, Math.max(0, x)) });
+  const clock = performance.now;
+  performance.now = () => 0; assert.equal(at(0, 450), 0);
+  performance.now = () => 5000; assert.ok(at(0, 450) > 0.12 && at(0, 450) < 0.36, "only the wheel");
+  performance.now = clock;
+  assert.equal(at(350, 450), 1); assert.equal(at(0, 2000), 0); assert.equal(at(1900, 2000), 1);
 }
 
 // ---- the hand ----

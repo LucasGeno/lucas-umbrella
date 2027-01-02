@@ -25,8 +25,8 @@ assert.deepEqual(hrefs(intro), [
 const bands = [...html.matchAll(/<section class="band[^"]*"[^>]*>([\s\S]*?)<\/section>/g)].map((m) => m[1]);
 assert.equal(bands.length, 4, "three projects and the back cover");
 assert.deepEqual(bands.slice(0, 3).map((b) => [b.match(/<b>([^<]+)<\/b>/)[1], b.match(/<h3[^>]*><a href="([^"]+)">/)[1]]), [
-  ["FarmCore", "https://farmcore.farm/"],
-  ["AsLocals", "https://aslocals.app/"],
+  ["Purchase-order autopilot", "/tech/projects/lucien-po-automation"],
+  ["FarmCore", "/tech/projects/farmcore"],
   ["Supplier data importer", "/tech/projects/lucien-importer"],
 ]);
 // Blue and paper take turns, and a band may grow with its text.
@@ -39,9 +39,9 @@ assert.doesNotMatch(layout, /\.band[^{}]*\{[^}]*[{;\s]height: \d/, "no band has 
 const more = section(/<section class="more"[^>]*>([\s\S]*?)<\/section>/);
 const projects = [...more.matchAll(/<li data-picture="[^"]+">\s*<h3><a href="([^"]+)">[^<]+<\/a><\/h3>\s*<p>([\s\S]*?)<\/p>/g)];
 assert.deepEqual(projects.map((m) => [m[2].match(/<b>([^<]+)<\/b>/)[1], m[1]]), [
-  ["purchase-order autopilot", "/tech/projects/lucien-po-automation"],
-  ["The Ledger", "/news/"],
+  ["NightFlow", "/tech/projects/nightflow"],
   ["hereloop", "https://hereloop.lucasreed.me/"],
+  ["E. coli tracking", "/tech/projects/ect"],
 ]);
 assert.ok(hrefs(more).includes("/tech/projects"), "the list ends at the full portfolio");
 const asked = [...html.matchAll(/data-picture="([^"]+)"/g)].map((m) => m[1]);
@@ -67,9 +67,11 @@ assert.match(forest, /<div class="wood" aria-hidden="true"><\/div>/, "the pictur
 const words = forest.replace(/<[^>]+>/g, "");
 for (const fact of ["Heinrich Vierlinger", "Bavarian Forest National Park for more than 25 years", "Every May he walks with pilgrims to Svatá Hora in Bohemia", "German, Czech and English"]) assert.ok(words.includes(fact), fact);
 
+assert.doesNotMatch(html, /aslocals/i, "AsLocals is not public yet");
+
 // The cover and the footer.
 assert.ok(hrefs(bands[3]).includes("mailto:hi@lucasreed.me") && hrefs(bands[3]).includes("/tech/about"));
-assert.deepEqual(hrefs(section(/<footer[^>]*>([\s\S]*?)<\/footer>/)), ["/tech/projects", "/tech/writing", "/tech/about", "/tech/now", "/news/", "/tech/feed.xml"]);
+assert.deepEqual(hrefs(section(/<footer[^>]*>([\s\S]*?)<\/footer>/)), ["/tech/projects", "/tech/writing", "/tech/about", "/tech/now", "/tech/feed.xml"]);
 assert.doesNotMatch(html, /\u2014/, "no em-dashes");
 
 // The name is the first thing in the page, whatever the layout puts above it.

@@ -33,9 +33,9 @@ export const sizeOf = (ink) => (ink > 0.93 ? 0.59 : ink < 0.03 ? 0 : Math.sqrt(i
 
 /** Draws picture `name` and returns how large the dot at (x, y) is, as a part of
  *  the pitch. x and y run from 0 to 1 across the picture, and x from less than 0
- *  when there is `room` to its left. */
-export function radii(name, lit, pose, room = 0) {
-  const left = Math.round(room * SIDE), wide = SIDE + left;
+ *  or to more than 1 when there is `room` to its left or, if `after`, to its right. */
+export function radii(name, lit, pose, room = 0, after = false) {
+  const more = Math.round(room * SIDE), wide = SIDE + more, left = after ? 0 : more;
   const sheet = paper();
   sheet.clearRect(0, 0, wide, SIDE);
   sheet.save();

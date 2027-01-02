@@ -68,11 +68,11 @@ for (const after of [0.05, 0.3, 0.7]) {
   performance.now = () => clock;
   const play = (ms) => { for (const end = clock + ms; clock < end && next;) { clock += 16; const f = next; next = null; f(clock); } };
   const sheet = makeSheet(canvas, { lit: () => false, dent: { x: 0, y: 0, r: 1, k: 0 } });
-  sheet.refresh("autopilot");
+  sheet.refresh("nightflow");
   assert.deepEqual([canvas.width, canvas.height, frames, sheet.moving], [400, 400, 0, false], "the first print needs no frames");
-  sheet.show("autopilot");
+  sheet.show("nightflow");
   assert.equal(frames, 0, "asking for the picture it shows does nothing");
-  sheet.show("ledger");
+  sheet.show("ect");
   play(200);
   assert.ok(next && sheet.moving, "it is on its way");
   sheet.show("hereloop");
@@ -82,8 +82,8 @@ for (const after of [0.05, 0.3, 0.7]) {
   const [f, p] = [frames, prints];
   play(5000);
   assert.deepEqual([frames, prints], [f, p], "at rest it draws nothing");
-  sheet.show("ledger"); play(100); sheet.put("autopilot");
-  assert.ok(!next && !sheet.moving && sheet.name === "autopilot", "put is at once, even on the way");
+  sheet.show("ect"); play(100); sheet.put("nightflow");
+  assert.ok(!next && !sheet.moving && sheet.name === "nightflow", "put is at once, even on the way");
 }
 
 console.log("morph ok");

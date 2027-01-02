@@ -15,10 +15,11 @@ dependencies.**
 | `index.html` | the whole landing page |
 | `404.html` / `403.html` / `500.html` | error pages in the same look; the wordmark is the status digits |
 | `css/tokens.css` | fonts, spacing and both palettes |
-| `css/home.css`, `js/home.js` | links, bar, footer, bands, theme button and wordmark, for every page |
+| `css/home.css`, `js/home.js` | links, bar (gone while reading, back on scrolling up), footer, bands, theme button and wordmark, for every page |
 | `css/landing.css`, `js/landing.js` | layout of the landing page; what its pictures show and when |
 | `js/pictures.js` | the drawing for each project, keyed by `data-picture` in `index.html` |
-| `js/toys.js`, `js/play.js` | the pictures in the bands as things to play with: how grapes, bicycle and house move, and the one hand that grabs, drags, throws and taps them |
+| `js/toys.js`, `js/play.js` | the pictures in the bands as things to play with: how grapes and bicycle move, and the one hand that grabs, drags, throws and taps them |
+| `js/basket.js` | the order basket in the first band: its drawing and how its parts fall, fly and find their places |
 | `js/print.js` | turns a drawing into dots on a canvas |
 | `js/sheet.js`, `js/morph.js` | the sheet that rearranges: its canvas, and the movement of its dots |
 | `js/forest.js`, `js/wood.js` | the forest: its sliding depths, when the lynx shows itself, and the drawings. `landing.js` loads them once the reader is a window away |
@@ -72,21 +73,25 @@ and the explicit publish step.
 - The `--plaque-*` tokens also colour the shared identity chip. `home.css` must
   load after `identity-chip.css` and must not style inside `.identity-popover`.
 - A drawing in `js/pictures.js` takes `lit` (pale ink on blue) and, for the three
-  in the bands, the `pose` its toy in `js/toys.js` works out from the scroll, the time
+  in the bands, the `pose` its toy (`js/toys.js`, `js/basket.js`) works out from the scroll, the time
   and the hand. Toys hold no pixels and run in Node: `test_play.mjs`. Hit areas use the
-  measures exported by `js/pictures.js`, so change a shape there and nowhere else.
-- A new spring in `js/toys.js` must come to rest and stay stable when shaken: the test
+  measures exported by `js/pictures.js`, so change a shape there and nowhere else. The basket's
+  shapes and what a hand feels of them (`balls`, `REACH`, `TOUCH`, `hit`) are all in `js/basket.js`: change them together.
+- A new spring in `js/toys.js` or `js/basket.js` must come to rest and stay stable when shaken: the test
   does it, and pushes the bicycle again and again on its way: a ride must always have its place
   ahead of it. Grapes that lock past each other are freed by the net letting go after 4s.
-- A band fires `played` (bubbles, `detail` is the picture's name) once for each grab,
-  push or switch by a visitor, not for scrolling or the first stir.
+- A band fires `played` (bubbles, `detail` is the picture's name) once for each grab
+  or push by a visitor, not for scrolling or the first stir.
 - To see the lynx walk by without playing, run this in the console of the landing page:
-  `for (const d of ["farmcore", "importer", "aslocals"]) document.dispatchEvent(new CustomEvent("played", { detail: d }))`.
+  `for (const d of ["basket", "farmcore", "importer"]) document.dispatchEvent(new CustomEvent("played", { detail: d }))`.
 - In `js/stroll.js` the dots stay on a grid fixed to the window and each paw keeps the place where
   it was put down, so paws cannot slide. Its canvas moves in steps of whole dots: moving it by
   anything else makes the dots swim. Pens and face come from `js/wood.js`; change the face there and look at both.
-- The canvas of the grapes is a third wider than its box, to the left, so they can swing
-  out: `ROOM` in `js/landing.js`, `WIDEST` in `js/print.js` and `css/landing.css` agree on it.
+- The canvases of the grapes and the basket are wider than their boxes, towards the middle of the
+  band, so things can swing or fly out: a toy's `room`, at most `WIDEST` in `js/print.js`.
+  `js/landing.js` sets which side from where the picture stands, so CSS may move it.
+- Archived on the branch `archive/landing-pictures`: a night train and a newspaper to play with, the house
+  whose door and lights switch (`js/toys.js` there), and three other line-ups (`proto.html`).
 - `home.js` fires `recolour` on `document` when the theme changes; `landing.js`
   prints again. Canvases do not follow CSS colours by themselves.
 - Bands have minimum heights, never fixed ones: they clip, so text that grows would
@@ -115,7 +120,7 @@ and the explicit publish step.
 - Dark tokens apply to `@media screen` only, and `.flip` drops its colours in
   print, because printers leave out backgrounds.
 - `css/share-card.png` is a screenshot of the top of this page at 1200x630 without
-  the bar and the contact links, moved up 16px. Retake it when the intro, the colours or the
+  the bar and the contact links, moved up 16px. Retake it when the intro, the first band, the colours or the
   portrait change.
 - `/static/_shared/identity-chip.{css,js}` come from the platform's FastAPI
   admin app, not this repo, and 404 under a local static server. Every plaque

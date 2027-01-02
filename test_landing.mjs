@@ -17,9 +17,9 @@ const makeCanvas = () => {
       if (key === "arc") { count.dots++; count.open++; count.circles++; }
       if (key === "putImageData") { count.dots += 501; count.image = a[0]; }
       if (key === "fill") count.open = 0;
-      if (key === "createRadialGradient") return { addColorStop() {} };
+      if (/^create\w+Gradient$/.test(key)) return { addColorStop() {} };
       if (key !== "getImageData") return;
-      const data = new Uint8ClampedArray(a[2] * a[3] * 4).fill(tone = tone === 200 ? 215 : 200); // no two drawings alike
+      const data = new Uint8ClampedArray(a[2] * a[3] * 4).fill(tone = 180 + ((tone - 180 + 7) % 60)); // no two drawings alike
       if (a[2] === 16) for (let i = 0; i < 128; i++) data[i * 4 + 3] = i % 16 < 8 ? patch : 0; // the check in print.js
       return { data };
     },
@@ -40,7 +40,7 @@ const node = (extra = {}) => {
 };
 const bands = [...html.matchAll(/<section class="band( flip)?[^"]*"[^>]*>\s*<div class="art" data-picture="([^"]+)"/g)].map(([, flip, name], i) => {
   const band = node({ top: 300 + i * 500, dispatchEvent: (e) => plays.push(e.detail) });
-  return node({ dataset: { picture: name }, closest: (s) => (s === ".band" ? band : flip ? band : null) });
+  return node({ clientWidth: 400, dataset: { picture: name }, closest: (s) => (s === ".band" ? band : flip ? band : null) });
 });
 const items = [...html.matchAll(/<li data-picture="([^"]+)"/g)].map(([, name], i) => node({ dataset: { picture: name }, top: 2000 + i * 200, height: 200 }));
 const woods = node({ top: 4000 }), far = [];
@@ -52,7 +52,7 @@ Object.assign(globalThis, {
   scrollY: 0, innerHeight: 800, innerWidth: 1200, devicePixelRatio: 1,
   matchMedia: (q) => (q.includes("reduced-motion") ? reduced : { matches: false, addEventListener() {} }),
   getComputedStyle: () => ({ color: root.dataset.theme, position: "static" }),
-  Path2D: class { arc() {} roundRect() {} },
+  Path2D: class { arc() {} roundRect() {} lineTo() {} closePath() {} },
   IntersectionObserver: class { constructor(f) { this.f = f; } observe(target) { if (target === woods) far.push(this.f); else { seen.push(target); if (bands.some((b) => b.closest(".band") === target)) crosses = this.f; this.f([{ target, isIntersecting: true }]); } } disconnect() { far.length = 0; } },
   ResizeObserver: class { observe() {} },
   requestAnimationFrame: (f) => frames.push(f), cancelAnimationFrame: () => { frames = []; },
@@ -91,9 +91,9 @@ assert.ok(allNew(before, canvases.slice(0, 3)), "scrolling moves the bands");
 
 // A picture can be played with. The page hears of it once, and once all is at rest
 // nothing is printed any more.
-const grapes = bands.findIndex((b) => b.dataset.picture === "farmcore"), house = bands.findIndex((b) => b.dataset.picture === "aslocals");
+const grapes = bands.findIndex((b) => b.dataset.picture === "farmcore"), basket = bands.findIndex((b) => b.dataset.picture === "basket");
 const bike = bands.findIndex((b) => b.dataset.picture === "importer");
-const touch = (i, type, x, y, pointerType = "touch", buttons = 1) => { const box = bands[i].closest(".band").getBoundingClientRect(), unit = canvases[i].clientWidth / (i === grapes ? 4 / 3 : 1) / 108; for (const f of [...(bands[i].own[type] ?? []), ...(bands[i].closest(".band").own[type] ?? [])]) f({ pointerId: 1, pointerType, isPrimary: true, button: 0, buttons, timeStamp: clock, clientX: (x + 4) * unit, clientY: box.top + (y + 4) * unit }); };
+const touch = (i, type, x, y, pointerType = "touch", buttons = 1) => { const box = bands[i].closest(".band").getBoundingClientRect(), unit = bands[i].clientWidth / 108; for (const f of [...(bands[i].own[type] ?? []), ...(bands[i].closest(".band").own[type] ?? [])]) f({ pointerId: 1, pointerType, isPrimary: true, button: 0, buttons, timeStamp: clock, clientX: (x + 4) * unit, clientY: box.top + (y + 4) * unit }); };
 assert.ok(bands.every((_, i) => !canvases[i].count.circles), "no band draws circles: thousands at every print are too slow");
 play(12000);
 before = printed();
@@ -101,10 +101,10 @@ play(1000);
 assert.deepEqual(printed(), before, "nothing is printed while nothing moves");
 touch(grapes, "pointerdown", 50, 56); touch(grapes, "pointermove", 40, 57); touch(grapes, "pointermove", 20, 58); play(100); touch(grapes, "pointerup", 20, 58); play(100);
 assert.ok(allNew(before, [canvases[grapes]]), "a pulled bunch is printed");
-touch(house, "pointerdown", 26, 66); touch(house, "pointerup", 26, 66); play(100);
-assert.ok(allNew(before, [canvases[house]]), "and a switched light");
-touch(house, "pointerdown", 95, 95); touch(house, "pointerup", 95, 95);
-assert.deepEqual(plays, ["farmcore", "aslocals"], "the page hears what is played with, and beside the drawing nothing is");
+touch(basket, "pointerdown", 50, 62); touch(basket, "pointerup", 50, 62); play(400);
+assert.ok(allNew(before, [canvases[basket]]), "and a basket that was knocked");
+touch(basket, "pointerdown", 2, 5); touch(basket, "pointerup", 2, 5);
+assert.deepEqual(plays, ["farmcore", "basket"], "the page hears what is played with, and beside the drawing nothing is");
 play(12000);
 before = printed();
 play(1000);
@@ -118,9 +118,9 @@ touch(grapes, "pointermove", 80, 58); play(100);
 assert.deepEqual(printed(), before, "a hold ends when the window changes its size");
 crosses([{ target: bands[bike].closest(".band"), isIntersecting: false }]);
 before = printed();
-canvases[bike].clientWidth = 380; fire("resize");
+bands[bike].clientWidth = 380; fire("resize");
 assert.ok(allNew(before, [canvases[bike]]), "a new size prints a picture out of sight too: its canvas was emptied");
-canvases[bike].clientWidth = 400; fire("resize");
+bands[bike].clientWidth = 400; fire("resize");
 crosses([{ target: bands[bike].closest(".band"), isIntersecting: true }]);
 const stands = bands[bike].style.transform;
 touch(bike, "pointerdown", 50, 34); touch(bike, "pointerup", 50, 34); play(500);
@@ -131,7 +131,7 @@ assert.equal(bands[bike].style.transform, stands, "out of sight it goes back to 
 play(12000);
 
 // The mouse makes a dent in the dots, but not where that would hide what a click does.
-for (const i of [house, bike]) canvases[i].getBoundingClientRect = () => ({ ...bands[i].closest(".band").getBoundingClientRect(), height: 400 });
+for (const i of [basket, bike]) canvases[i].getBoundingClientRect = () => ({ ...bands[i].closest(".band").getBoundingClientRect(), height: 400 });
 const mouse = (i, type, x, y, buttons = 0) => touch(i, type, x, y, "mouse", buttons);
 /** Whether the dots are smaller in one place than in another: the ink in squares of the last print. */
 const dented = (i) => {
@@ -143,12 +143,11 @@ const dented = (i) => {
   }
   return Math.min(...squares) < 0.7 * Math.max(...squares);
 };
-mouse(house, "pointermove", 85, 90); play(1500);
-assert.ok(dented(house), "a dent in the wall");
-mouse(house, "pointermove", 26, 66); play(3000);
-assert.ok(!dented(house), "none in a window, which a click switches");
-mouse(house, "pointerdown", 26, 66, 1); mouse(house, "pointerup", 26, 66); play(3000);
-assert.ok(!dented(house), "nor after the click");
+mouse(basket, "pointermove", 50, 80); play(1500);
+assert.ok(dented(basket), "a dent in the basket");
+mouse(basket, "pointerdown", 50, 80, 1); mouse(basket, "pointermove", 58, 80, 1); play(3000);
+assert.ok(!dented(basket), "none while a hand holds it");
+mouse(basket, "pointerup", 58, 80); play(3000);
 mouse(bike, "pointermove", 50, 34); play(1500);
 assert.ok(dented(bike), "a dent in the bicycle");
 mouse(bike, "pointerdown", 50, 34, 1); mouse(bike, "pointerup", 50, 34); play(1000);
@@ -188,7 +187,7 @@ assert.ok(woods.classList.contains("no-pictures"), "a forest that fails leaves n
 // Whoever has played with all three pictures sees the lynx walk by, once, and never
 // while something is held. Here the walk fails at its first step, which nobody notices.
 const like = (detail) => fire("played", { detail });
-like("farmcore"); like("aslocals"); like("aslocals"); play(100); await settled();
+like("farmcore"); like("basket"); like("basket"); play(100); await settled();
 assert.equal(strolls, 0, "two pictures are not all");
 fire("pointerdown"); like("importer"); play(100); await settled();
 assert.equal(strolls, 0, "it waits for the hand to let go");
