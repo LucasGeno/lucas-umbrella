@@ -17,46 +17,65 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
   assert.ok(g.hit({ x: 80, y: 14 }), "the leaf can be held");
   const part = g.hit({ x: BUNCH[low][0], y: BUNCH[low][1] });
   assert.equal(part.i, low, "a hand finds the grape under it");
-  g.grab(part, { x: 50, y: 95 });
-  g.drag({ x: 10, y: 90 });
+  // A gentle drag stretches the bunch without plucking the grape.
+  g.grab(part, { x: BUNCH[low][0], y: BUNCH[low][1] });
+  g.drag({ x: BUNCH[low][0] - 22, y: BUNCH[low][1] });
   run(g, 0.05);
+  assert.ok(!g.nodes[low].free, "a gentle tug keeps the grape attached");
   assert.ok(g.nodes[low].x < BUNCH[low][0] - 5 && Math.abs(g.nodes[6].x - BUNCH[6][0]) < 2, "the grape comes first, the rest lags");
   run(g, 1);
-  assert.ok(g.nodes[low - 5].x < BUNCH[low - 5][0] - 3, "then its neighbours follow");
+  assert.ok(g.nodes[low - 5].x < BUNCH[low - 5][0] - 1.5, "then its neighbours follow");
   g.drop();
   let over = 0;
   for (let i = 0; i < 120; i++) { run(g, 1 / 60); over = Math.max(over, g.nodes[low].x - BUNCH[low][0]); }
-  assert.ok(over > 5, "let go, the bunch swings past its place");
+  assert.ok(over > 2, "let go, the bunch swings past its place");
   settles(g, 9, "the bunch");
   assert.equal(away(g), 0, "exactly as it hung before");
 
-  // However hard it is treated, it stays in one piece and finds its way back.
+  // Pulling a grape far enough plucks it off; letting go drops it out of sight for the rest of the visit.
+  g.grab(part, { x: BUNCH[low][0], y: BUNCH[low][1] });
+  g.drag({ x: BUNCH[low][0] - 32, y: BUNCH[low][1] });
+  assert.ok(g.nodes[low].free, "pulling far enough plucks the grape");
+  g.drop({ x: -20, y: 10 });
+  run(g, 0.15);
+  assert.ok(g.nodes[low].y > BUNCH[low][1], "dropped, it falls");
+  settles(g, 6, "a dropped grape");
+  assert.ok(g.nodes[low].gone && !g.nodes[low].free, "it disappears once it falls out of sight");
+  assert.equal(g.hit({ x: BUNCH[low][0], y: BUNCH[low][1] }), null, "a gone grape cannot be grabbed again");
+  g.settle();
+  assert.ok(g.nodes[low].gone, "settling keeps plucked grapes gone until reload");
+
+  // However hard it is treated, attached grapes stay in one piece and dropped ones disappear cleanly.
+  const g2 = makeGrapes();
   let seed = 7;
   const any = (n) => (seed = (seed * 16807) % 2147483647) % n;
   for (let turn = 0; turn < 25; turn++) {
-    g.grab({ i: 3 + any(BUNCH.length - 3) }, { x: 50, y: 50 });
-    for (let k = 0; k < 12; k++) { g.drag({ x: any(4000) - 2000, y: any(4000) - 2000 }); g.step(any(5) ? 0.016 : 30); }
-    assert.ok(away(g) < 120, "no grape flies off");
-    assert.ok(g.nodes.every((n) => Math.hypot(n.vx, n.vy) < 421), "nor moves faster than the eye can follow");
-    g.drop();
-    settles(g, 14, "a shaken bunch");
+    const idx = 3 + any(BUNCH.length - 3);
+    if (g2.nodes[idx].gone) continue;
+    g2.grab({ i: idx }, { x: 50, y: 50 });
+    for (let k = 0; k < 12; k++) { g2.drag({ x: any(4000) - 2000, y: any(4000) - 2000 }); g2.step(any(5) ? 0.016 : 30); }
+    assert.ok(g2.nodes.every((n, i) => n.gone || n.free || Math.hypot(n.x - BUNCH[i][0], n.y - BUNCH[i][1]) < 120), "no attached grape flies off");
+    assert.ok(g2.nodes.every((n) => Math.hypot(n.vx, n.vy) < 421), "nor moves faster than the eye can follow");
+    g2.drop({ x: any(400) - 200, y: any(400) - 200 });
+    settles(g2, 14, "a shaken bunch");
   }
-  g.push(null, { x: 20, y: 45 });
-  run(g, 0.15);
-  assert.ok(g.nodes[9].x > BUNCH[9][0] + 2, "a click on the left pushes to the right");
-  g.settle();
-  g.grab({ i: 9 }, { x: BUNCH[9][0], y: BUNCH[9][1] });
-  g.drag({ x: 60, y: 50 }); // the outermost of its row, pushed right into the others
-  run(g, 1);
+  const g3 = makeGrapes();
+  g3.push(null, { x: 20, y: 45 });
+  run(g3, 0.15);
+  assert.ok(g3.nodes[9].x > BUNCH[9][0] + 2, "a click on the left pushes to the right");
+  g3.settle();
+  g3.grab({ i: 9 }, { x: BUNCH[9][0], y: BUNCH[9][1] });
+  g3.drag({ x: BUNCH[9][0] + 18, y: BUNCH[9][1] }); // pushed right into its neighbours without plucking
+  run(g3, 1);
   let nearest = 99;
-  for (let a = 4; a < g.nodes.length; a++) for (let b = a + 1; b < g.nodes.length; b++) nearest = Math.min(nearest, Math.hypot(g.nodes[a].x - g.nodes[b].x, g.nodes[a].y - g.nodes[b].y));
+  for (let a = 4; a < g3.nodes.length; a++) for (let b = a + 1; b < g3.nodes.length; b++) nearest = Math.min(nearest, Math.hypot(g3.nodes[a].x - g3.nodes[b].x, g3.nodes[a].y - g3.nodes[b].y));
   assert.ok(nearest > 8.5, "grapes press on each other and do not merge");
-  run(g, 5);
-  const held = g.key(1);
-  run(g, 5);
-  assert.equal(g.key(1), held, "held still, it has nothing new to print");
-  g.settle();
-  assert.equal(g.scroll, undefined, "scrolling leaves the grapes still");
+  run(g3, 5);
+  const held = g3.key(1);
+  run(g3, 5);
+  assert.equal(g3.key(1), held, "held still, it has nothing new to print");
+  g3.settle();
+  assert.equal(g3.scroll, undefined, "scrolling leaves the grapes still");
 }
 
 // The same push looks the same on every screen, and a tab that slept goes on where it was.

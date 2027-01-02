@@ -144,7 +144,7 @@ export const makeScreen = (canvas, w, h, top, pitch, bottom = h) => {
     return (stamps[key] = { spans: Int32Array.from(spans), solid: Int32Array.from(solid), rimAt: Int32Array.from(rimAt), rimVal: Uint32Array.from(rimVal) });
   };
   const BAND = 12; // rows of dots that go to the canvas together
-  const dirty = new Uint8Array(Math.ceil(rows / BAND)), bandLen = BAND * cols, total = now.length;
+  const dirty = new Uint8Array(Math.ceil(rows / BAND)), colHit = new Uint8Array(cols), bandLen = BAND * cols, total = now.length;
   // Above radius 2 px, stamp coverage increases strictly with size, so a growing dot overwrites its old pixels.
   const minMono = Math.ceil((2 / (0.59 * step)) * SIZES) + 1;
   const mark = (n) => { if (n >= 0 && n < total && now[n]) { due[n] = 1; dirty[(n / bandLen) | 0] = 1; } };
@@ -166,12 +166,13 @@ export const makeScreen = (canvas, w, h, top, pitch, bottom = h) => {
     set: (i, much) => put(i, size[much]),
     /** Gives it this size, as a part of the pitch. */
     dot: (i, r) => put(i, Math.min(SIZES, Math.round((r / 0.59) * SIZES))),
-    /** Brings what changed to the canvas. */
+    /** Brings what changed to the canvas, splitting wide gaps (e.g. bicycle wheels) into smaller rects. */
     show() {
       for (let b = 0, from = 0; from < rows; b++, from += BAND) {
         if (!dirty[b]) continue;
         dirty[b] = 0;
-        let left = cols, right = -1, topRow = rows, botRow = -1;
+        let topRow = rows, botRow = -1;
+        colHit.fill(0);
         for (let r = from, endRow = Math.min(rows, from + BAND); r < endRow; r++) {
           let hit = false;
           for (let col = 0, base = r * cols; col < cols; col++) {
@@ -179,8 +180,7 @@ export const makeScreen = (canvas, w, h, top, pitch, bottom = h) => {
             if (!due[i]) continue;
             due[i] = 0;
             hit = true;
-            if (col < left) left = col;
-            if (col > right) right = col;
+            colHit[col] = 1;
             const n = now[i];
             if (!n) continue;
             const { solid, rimAt, rimVal } = stamp(n, part[i]), here = spot[i];
@@ -189,9 +189,20 @@ export const makeScreen = (canvas, w, h, top, pitch, bottom = h) => {
           }
           if (hit) { if (r < topRow) topRow = r; botRow = r; }
         }
-        if (right < 0) continue;
-        const x = Math.floor(left * step), y = Math.max(0, Math.floor(topRow * step * ROW) - room);
-        g.putImageData(image, -2 * room, over, x, y, Math.ceil((right - left + 1) * step) + 4 * room, Math.min(high - y, Math.ceil((botRow - topRow + 1) * step * ROW) + 4 * room));
+        if (botRow < 0) continue;
+        const y = Math.max(0, Math.floor(topRow * step * ROW) - room), h = Math.min(high - y, Math.ceil((botRow - topRow + 1) * step * ROW) + 4 * room);
+        let c = 0;
+        while (c < cols) {
+          while (c < cols && !colHit[c]) c++;
+          if (c >= cols) break;
+          const left = c; let right = c, gap = 0;
+          for (c++; c < cols; c++) {
+            if (colHit[c]) { right = c; gap = 0; }
+            else if (++gap >= 10) break;
+          }
+          const x = Math.floor(left * step);
+          g.putImageData(image, -2 * room, over, x, y, Math.ceil((right - left + 1) * step) + 4 * room, h);
+        }
       }
     },
   };
