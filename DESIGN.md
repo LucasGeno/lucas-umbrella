@@ -104,29 +104,31 @@ them.
 ## Motion
 
 - Motion answers the reader or shows what changed. Nothing fades up on a timer.
-- One entrance: the wordmark's letters settle once, 700ms each and 45ms apart.
+- One entrance: the wordmark's letters settle once, 700ms each and 45ms apart, and a wheel
+  drops into the basket below them.
 - The wordmark leans away from the pointer: letters near it go thin (weight 760
   to 130) and spring back. Scrolling does not touch it; reweighting large letters
   on every frame is too slow.
 - Following a link from the landing page into `/tech` raises a sheet of blue dots that
   closes and clears in 300ms (`css/crossing.css`). Nowhere else, not on the way back,
   and never with reduced motion.
+- The bar leaves with the page and slides back, in 200ms, as soon as a reader scrolls up.
 - Colours change in 150ms, ease-out. The theme spreads from its button, 450ms.
 - Wait 90ms before answering a hover.
 - Reduced motion keeps every picture still and finished, and swaps instead of
   moving. Nothing draws while nothing changes.
 - **Landing only:** scrolling moves the pictures in the bands, both ways: the
-  grapes swing with its speed, the door opens, the bicycle rolls. They print at most
+  basket fills with parts, the grapes swing with its speed, the bicycle rolls. They print at most
   24 times a second, one band at a time. Below the window a picture waits finished.
 - **Landing only:** a picture in a band can be played with, and answers the way the
-  real thing would. Grapes are pulled, thrown and pushed; each hangs on its own
+  real thing would. Parts are taken out of the basket,
+  thrown, and fall back in; a knock makes them jump. Grapes are pulled, thrown and pushed; each hangs on its own
   springs. A wheel spins and slows; a pushed bicycle rolls off one side and comes
-  back from the other. The door and the windows switch, and what a visitor sets
-  stays. Everything else ends exactly where it started, and once at rest prints nothing.
+  back from the other. Everything ends exactly where it started, and once at rest prints nothing.
 - **Landing only:** play is never announced in words or icons. The cursor changes over
   the ink itself, and a picture stirs once when a mouse first comes near. Words lie on
   top of a passing picture, with an edge in the band's colour. Swipes up and down
-  scroll the page. With reduced motion only the door and the lights answer, at once.
+  scroll the page. With reduced motion nothing in the bands moves.
 - **Landing only:** whoever has played with all three pictures in the bands sees the lynx
   walk along the lower edge of the window, once in a visit to the page: in from the left, a stop to look at the
   reader, out to the right, in 6 to 8 seconds (9 across a very wide window). About 160px
@@ -135,8 +137,7 @@ them.
   not slide. It waits for the hand to let go, stops nothing from being clicked, and never
   comes with reduced motion. It is a surprise: nothing on the page mentions it.
 - **Landing only:** dots go small near a mouse and spring back, at the same 24 prints a second in the bands.
-  There is no dent while a hand holds a picture, while the bicycle is away from its place, or over
-  a door or window: a click there must be seen at once.
+  There is no dent while a hand holds a picture, or while the bicycle is away from its place.
 - **Landing only:** the sheet beside "More things I've built" rearranges its dots
   into the project being pointed at, tabbed to or read, in about a second. Scrolling
   chooses by what is read, not by what passes under a mouse lying still. A new

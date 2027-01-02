@@ -43,12 +43,10 @@
 /* The pictures can be played with. A swipe up or down still scrolls, two fingers still zoom. */
 .art { touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; }
 .art.can-grab { cursor: grab; }
-.art.can-press { cursor: pointer; }
 .art.is-held { cursor: grabbing; }
-.band--farmcore .art canvas { left: calc(-100% / 3); width: calc(400% / 3); } /* room to swing out; ROOM in js/landing.js */
 .say { position: relative; z-index: 2; width: 41cqi; } /* over the wordmark, should its line grow */
-/* A bicycle that rolls by, or a bunch that swings out, passes behind the words: an edge of the band's own colour keeps them legible. */
-:is(.band--farmcore, .band--importer) .say { text-shadow: 3px 0 0 var(--field), -3px 0 0 var(--field), 0 3px 0 var(--field), 0 -3px 0 var(--field), 2px 2px 0 var(--field), -2px 2px 0 var(--field), 2px -2px 0 var(--field), -2px -2px 0 var(--field); }
+/* A bicycle that rolls by, a bunch that swings out or a part that is thrown passes behind the words: an edge of the band's own colour keeps them legible. */
+.band:not(.band--cover) .say { text-shadow: 3px 0 0 var(--field), -3px 0 0 var(--field), 0 3px 0 var(--field), 0 -3px 0 var(--field), 2px 2px 0 var(--field), -2px 2px 0 var(--field), 2px -2px 0 var(--field), -2px -2px 0 var(--field); }
 :is(.band h3, .forest h2) { margin: 10px 0 18px; font-size: clamp(34px, 5.1cqi, 100px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
 .home :is(.band h3, .forest h2) a { text-decoration-thickness: 0.05em; text-underline-offset: 0.13em; }
 .home :is(.band h3, .forest h2) a:hover { text-decoration-thickness: 0.09em; }
@@ -58,11 +56,11 @@
 .say .say__more { margin-top: 6px; font-weight: 500; }
 
 .band:is(.band--farmcore, .band--importer) { min-height: max(520px, 40cqi); }
-.band--farmcore { padding-bottom: calc(5cqi + var(--plaque-s-5)); }
-.band--farmcore .art { width: 53cqi; right: -4cqi; top: -4.6cqi; }
-.band--aslocals { min-height: max(520px, 41cqi); }
-.band--aslocals .art { width: 42cqi; left: -3.4cqi; bottom: -2.9cqi; }
-.band--aslocals .say { margin-left: 48cqi; }
+.band--basket { min-height: max(520px, 41cqi); }
+.band--basket .art { width: 46cqi; right: 0; bottom: -4cqi; z-index: 1; } /* right under the wordmark, whose line box would keep a hand off */
+.band--basket .say { width: 47cqi; } /* its title on two lines */
+.band--farmcore .art { width: 53cqi; left: -4cqi; top: -4.6cqi; }
+.band--farmcore .say { margin-left: 50cqi; }
 .band--importer .art { width: 62cqi; right: -10cqi; top: max(-7.6cqi, 100% - 48cqi); } /* a grown band lowers it, so the wheels stay cut */
 
 /* ---- three more projects and their sheet ---- */
@@ -124,8 +122,7 @@
 @media (max-width: 1000px) {
   .who b { display: block; }
   .band.band { min-height: 430px; padding-bottom: var(--plaque-s-5); }
-  .band--farmcore .art { width: 66cqi; right: -13cqi; }
-  .band--aslocals .art { width: 53cqi; left: -7cqi; bottom: -3.4cqi; }
+  .band--farmcore .art { width: 66cqi; left: -15cqi; }
   .band--importer .art { width: 80cqi; right: -30cqi; top: max(-7.6cqi, 100% - 64.5cqi); }
   .band.band--cover { min-height: 600px; }
   .about { grid-template-columns: 36cqi; row-gap: var(--plaque-s-4); }
@@ -133,15 +130,15 @@
 
 /* ---- phones and small tablets: words, then the picture ---- */
 @media (max-width: 760px) {
-  .say, .band--cover .say { width: auto; }
+  .say, :is(.band--basket, .band--cover) .say { width: auto; }
   .band.band { align-items: start; min-height: 0; padding-top: var(--plaque-s-5); padding-bottom: 44cqi; }
   .band .say { margin-left: 0; }
   :is(.band h3, .forest h2) { margin: 6px 0 12px; font-size: clamp(31px, 9.2cqi, 60px); }
   .who b { display: inline-block; }
-  .band.band--farmcore { padding-bottom: 50cqi; } /* the stem stays clear of the links */
-  .band--farmcore .art { width: 96cqi; right: -20cqi; top: auto; bottom: -46cqi; }
-  .band.band--aslocals { padding-bottom: 67cqi; }
-  .band--aslocals .art { width: 70cqi; left: auto; right: -3cqi; bottom: -5cqi; }
+  .band.band--farmcore { padding-bottom: 62cqi; } /* the stem stays clear of the links */
+  .band--farmcore .art { width: 96cqi; left: auto; right: -20cqi; top: auto; bottom: -34cqi; }
+  .band.band--basket { padding-bottom: 72cqi; }
+  .band--basket .art { width: 84cqi; right: -1cqi; bottom: -10cqi; }
   .band--importer .art { width: 104cqi; right: -20cqi; top: auto; bottom: -39cqi; }
 
   /* The strip with the sheet stays at the top while its three projects pass. */
@@ -151,12 +148,13 @@
     margin: 0 calc(-1 * var(--home-gutter)); padding: var(--plaque-s-3) var(--home-gutter) 20px;
     background: linear-gradient(var(--field) calc(100% - 20px), transparent); /* lines leave softly */
   }
-  .more__strip:has(canvas) { position: sticky; top: 0; z-index: 1; } /* never pin an empty strip */
+  .more__strip:has(canvas) { position: sticky; top: 0; z-index: 1; transition: top 200ms ease-out; } /* never pin an empty strip */
+  .bar-back .more__strip:has(canvas) { top: var(--bar, 60px); } /* below the bar */
   .sheet { flex: none; width: min(50cqi, 280px, max(180px, 28svh)); }
   .more ul { margin: var(--plaque-s-2) 0 0; gap: var(--plaque-s-5); }
   :is(.more, .writing) h3 { font-size: clamp(22px, 5.9cqi, 40px); }
   .more li p { margin-top: 6px; }
-  .more li a { scroll-margin-top: calc(min(50cqi, 280px) + 48px); } /* clear of the strip when tabbed to */
+  .more :is(li, .all) a { scroll-margin-top: calc(min(50cqi, 280px) + 48px); } /* clear of the strip when tabbed to */
   .more .all { margin-top: var(--plaque-s-3); }
   .writing { padding-block: var(--plaque-s-6) var(--plaque-s-4); }
   .writing ul { grid-template-columns: minmax(0, 1fr); gap: var(--plaque-s-4); }
@@ -173,7 +171,10 @@
   .about { grid-template-columns: minmax(0, 1fr); margin-top: var(--plaque-s-4); row-gap: var(--plaque-s-3); }
 }
 /* A phone on its side, or a very small one, has no height to spare for a pinned sheet. */
-@media (max-width: 760px) and (max-height: 600px) { .more__strip:has(canvas) { position: static; } }
+@media (max-width: 760px) and (max-height: 600px) {
+  .more__strip:has(canvas) { position: static; }
+  .more :is(li, .all) a { scroll-margin-top: 0; }
+}
 
 @media (max-width: 600px) {
   .say p, .links, .all, .writing time { font-size: 17px; }
@@ -216,7 +217,7 @@
   :is(.more, .writing) li { break-inside: avoid; }
   .home :is(h2, h3) { break-after: avoid; }
   .more .is-on h3 a { color: inherit; }
-  .band.band .say { width: auto; margin: 0; }
+  .band.band .say { width: auto; margin: 0; text-shadow: none; }
   .more { display: block; }
   .writing { background: none; }
 }

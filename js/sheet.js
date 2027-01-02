@@ -11,7 +11,7 @@ export function makeSheet(canvas, { lit, dent }) {
   let dots = null, size = 0, cols = 0, name = null, moving = false, frame = 0, last = 0;
 
   const sizes = (what) => {
-    const at = radii(what, lit(), 1);
+    const at = radii(what, lit());
     return Float32Array.from(dots.px, (x, i) => at(x / dots.side, dots.py[i] / dots.side) * PITCH);
   };
   const draw = () => {

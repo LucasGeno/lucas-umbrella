@@ -2,7 +2,7 @@
 // what they show, both ways, until a hand plays with them. The sheet beside "More
 // things I've built" rearranges its dots into whichever of those projects the reader
 // is on. Pictures are decoration: nothing here is needed to use the page.
-import { canPrint, dented, makeScreen, radii } from "./print.js";
+import { canPrint, dented, inkOf, makeScreen, SIDE, SIZE } from "./print.js";
 import { hand } from "./play.js";
 import { makeSheet } from "./sheet.js";
 import { toys } from "./toys.js";
@@ -69,15 +69,13 @@ const feel = (area, canvas, dent, draw, busy = () => false) => {
 // ---- the bands ----
 const PRINT = 1000 / 24;       // ms from one print of a band to the next, at least
 const ACROSS = 84;             // dots across a picture
-const ROLL = 0.2;              // how far the bicycle rolls with the scroll, in parts of its width
-const ROOM = { farmcore: 28 / ACROSS }; // for grapes that swing out to the left, as css/landing.css has it
 const bands = [...document.querySelectorAll(".art")].map((el) => {
   const canvas = document.createElement("canvas");
   el.append(canvas);
   const name = el.dataset.picture, band = el.closest(".band"), toy = toys[name]();
-  const art = { el, canvas, band, name, toy, room: ROOM[name] ?? 0, seen: false, key: "", dent: newDent() };
-  // No dent while something is held, rides by, or would be hidden just when a click switches it.
-  const busy = () => art.hand.held || art.hand.pressing || toy.away;
+  const art = { el, canvas, band, name, toy, room: toys[name].room ?? 0, seen: false, key: "", dent: newDent() };
+  // No dent while something is held or rides by.
+  const busy = () => art.hand.held || toy.away;
   art.hand = hand(el, toy, {
     // A point in the drawing's own box, where it stands when nothing has rolled.
     at: (e) => {
@@ -98,16 +96,40 @@ const bands = [...document.querySelectorAll(".art")].map((el) => {
  *  left its canvas empty, so that it must be printed even out of sight. */
 const measure = (art) => {
   const box = art.band.getBoundingClientRect();
-  art.top = box.top + scrollY; art.height = box.height; art.key = "";
-  art.size = art.canvas.clientWidth / (1 + art.room); art.offset = art.el.offsetTop; art.left = art.el.offsetLeft;
+  art.top = box.top + scrollY; art.height = box.height; art.key = ""; art.upper = false; art.clipped = false;
+  art.size = art.el.clientWidth; art.offset = art.el.offsetTop; art.left = art.el.offsetLeft;
+  if (art.room) { // the canvas is wider than its box, towards the middle of the band
+    art.after = art.left + art.size / 2 < box.width / 2;
+    art.canvas.style.left = art.after ? "0" : `${-100 * art.room}%`;
+    art.canvas.style.width = `${100 * (1 + art.room)}%`;
+  }
   if (art.name === "importer") art.toy.fit((box.width + art.size) / art.size, art.left / art.size);
   if (!art.size) return false;
   // The dots that lie in the band: the rest of the picture is cut off by its edges.
   const { canvas, size, room, offset, height } = art, step = size / ACROSS;
-  const now = [size, offset, height, devicePixelRatio, getComputedStyle(canvas).color].join();
+  const now = [size, art.after, offset, height, devicePixelRatio, getComputedStyle(canvas).color].join();
   if (now === art.fits) return false;
   art.fits = now;
-  art.screen = makeScreen(canvas, size * (1 + room), size, Math.max(0, -offset - step), step, Math.min(size, height - offset + step));
+  const screen = art.screen = makeScreen(canvas, size * (1 + room), size, Math.max(0, -offset - step), step, Math.min(size, height - offset + step));
+  // Precompute where each dot samples the sheet canvas, and each row's sheet y.
+  const more = Math.round(room * SIDE), widePx = SIDE + more, leftPx = art.after ? 0 : more;
+  const leftCss = art.after ? 0 : room * size, wideCss = size * (1 + room), { xs, ys, cols, rows } = screen;
+  const sx = new Int16Array(xs.length).fill(-1), off = new Int32Array(xs.length).fill(-1);
+  const rowY = new Int16Array(rows), upperIdx = [], upperOff = [];
+  for (let r = 0; r < rows; r++) rowY[r] = Math.floor((ys[r * cols] / size) * SIDE);
+  for (let i = 0; i < xs.length; i++) {
+    const x = xs[i], y = ys[i];
+    if (x > 0 && x < wideCss && y < size) {
+      const fx = leftPx + Math.floor(((x - leftCss) / size) * SIDE), fy = Math.floor((y / size) * SIDE);
+      sx[i] = fx;
+      off[i] = (fy * widePx + fx) * 4 + 3;
+      if (fy < 186 && fx >= leftPx && fx < leftPx + SIDE) {
+        upperIdx.push(i);
+        upperOff.push((fy * SIDE + (fx - leftPx)) * 4 + 3);
+      }
+    }
+  }
+  art.map = { sx, off, rowY, leftPx, widePx, upperIdx: Int32Array.from(upperIdx), upperOff: Int32Array.from(upperOff) };
   return true;
 };
 /** What the scroll says a band's picture should show. Below the window it waits
@@ -118,8 +140,7 @@ const scrolled = ({ name, top, height }) => {
   const reach = (from, to) => (done ? 1 : clamp((view * from - y) / (view * (from - to))));
   return {
     grown: top < view ? 1 : reach(0.98, 0.54), // in the first window it is there from the start
-    t: name === "aslocals" ? reach(0.8, 0.12)  // the door opens
-      : name === "importer" ? ((done ? 0.5 : clamp((view - y) / (view + height))) - 0.5) * ROLL : 0, // the bicycle rolls by
+    t: toys[name].scrolled?.({ done, y, top, view, height, clamp }) ?? 0,
   };
 };
 /** Moves the bicycle. That costs next to nothing, so it happens on every frame. */
@@ -131,24 +152,62 @@ const place = ({ el, name, size, toy }, t) => {
 /** Prints a band's picture if it is due to change. True if it did. */
 function show(art, hidden = false) {
   if (!art.size || !(art.seen || hidden)) return false;
-  const { name, size, dent, toy, room, screen } = art, { grown, t } = scrolled(art);
+  const { name, size, dent, toy, room, screen, map } = art, { grown, t } = scrolled(art);
   place(art, t);
+  const dentNow = dent.k >= 0.01;
+  // Visible vertical slice of this picture in sheet pixels (with a 32 px CSS lookahead).
+  let vy0 = 0, vy1 = SIDE;
+  if (!hidden && !dentNow) {
+    const top = art.top + art.offset - scrollY;
+    const a = Math.max(0, Math.floor(((-32 - top) / size) * SIDE));
+    const b = Math.min(SIDE, Math.ceil(((innerHeight + 32 - top) / size) * SIDE));
+    if (b > a) { vy0 = a; vy1 = b; }
+  }
   const key = [toy.key(t), grown.toFixed(3), dent.k > 0.01 && [dent.x | 0, dent.y | 0, dent.k.toFixed(2)]].join();
-  if (key === art.key) return false;
+  const uncovered = art.clipped && (vy0 < art.visY0 || vy1 > art.visY1);
+  if (key === art.key && !uncovered) return false;
   art.key = key;
 
-  const at = radii(name, isLit(art.el), toy.pose(t), room), left = room * size, { xs, ys } = screen;
-  let v = -1, swell = 0;
-  for (let i = 0; i < xs.length; i++) {
-    const x = xs[i], y = ys[i];
-    if (y !== v) {
-      v = y;
-      // The dots start as an even fine screen and swell to their tone from the top down.
-      const p = clamp(grown * 1.7 - (v / size) * 0.7);
-      swell = p * p * (3 - 2 * p);
+  const pose = toy.pose(t);
+  // While the basket stands still and parts stay above its front, only the upper box can change.
+  const upperNow = grown === 1 && !dentNow && !!toy.upper?.(pose);
+  const useUpper = !hidden && art.upper && upperNow && !art.clipped;
+  let clip = null;
+  if (useUpper) clip = { x: map.leftPx, y: 0, w: SIDE, h: 186 };
+  else if (!hidden && !dentNow && (vy0 > 0 || vy1 < SIDE)) clip = { x: 0, y: vy0, w: map.widePx, h: vy1 - vy0 };
+  art.upper = useUpper || (upperNow && !clip);
+  art.clipped = !useUpper && !!clip;
+  if (art.clipped) { art.visY0 = vy0; art.visY1 = vy1; }
+
+  const { px } = inkOf(name, isLit(art.el), pose, room, art.after, clip);
+  const { sx, off, rowY, upperIdx, upperOff } = map, { xs, ys, cols, rows } = screen;
+  if (useUpper) {
+    for (let k = 0; k < upperIdx.length; k++) screen.set(upperIdx[k], px[upperOff[k]]);
+  } else if (grown === 1 && !dentNow && !clip) {
+    for (let i = 0; i < off.length; i++) screen.set(i, off[i] < 0 ? 0 : px[off[i]]);
+  } else {
+    const ry0 = clip ? clip.y : 0, ry1 = clip ? clip.y + clip.h : SIDE, rw = clip ? clip.w : map.widePx;
+    const reach = dent.r * 2.25;
+    for (let r = 0; r < rows; r++) {
+      const fy = rowY[r];
+      if (fy < ry0 || fy >= ry1) continue;
+      const base = r * cols, rowOff = (fy - ry0) * rw;
+      if (grown === 1 && !dentNow) {
+        for (let i = base, end = base + cols; i < end; i++) {
+          const fx = sx[i];
+          screen.set(i, fx < 0 ? 0 : px[(rowOff + fx) * 4 + 3]);
+        }
+        continue;
+      }
+      const y = ys[base], p = clamp(grown * 1.7 - (y / size) * 0.7), swell = p * p * (3 - 2 * p);
+      const nearDent = dentNow && Math.abs(y - dent.y) < reach;
+      for (let i = base, end = base + cols; i < end; i++) {
+        const fx = sx[i], alpha = fx < 0 ? 0 : px[(rowOff + fx) * 4 + 3];
+        const rad = SIZE[alpha];
+        if (!rad) { screen.set(i, 0); continue; }
+        screen.dot(i, (0.12 + (rad - 0.12) * swell) * (nearDent ? dented(dent, xs[i], y) : 1));
+      }
     }
-    const r = x > 0 && x < size + left && y < size ? at((x - left) / size, y / size) : 0;
-    screen.dot(i, r && (0.12 + (r - 0.12) * swell) * dented(dent, x, y));
   }
   screen.show();
   return true;
@@ -193,6 +252,7 @@ const look = () => {
 // Waiting a little means crossing the list on the way elsewhere changes nothing.
 const soon = (ms) => { clearTimeout(timer); timer = setTimeout(() => { pointed = over; look(); }, ms); };
 new IntersectionObserver(([e]) => { inView = e.isIntersecting; }).observe(canvas);
+strip.addEventListener("transitionend", look); // on phones the bar moved the strip, and the reading line with it
 let over = null; // under the mouse now; it counts as pointed at after the wait
 document.addEventListener("pointermove", (e) => {
   if (e.pointerType !== "mouse" || (mouse?.x === e.clientX && mouse.y === e.clientY)) return;
@@ -269,7 +329,12 @@ addEventListener("scroll", () => {
   ask();
   const px = scrollY - from;
   from = scrollY;
-  if (!still.matches) for (const { seen, toy } of bands) if (seen && toy.scroll) { toy.scroll(px); wake(); }
+  // Only bands actually in the window react to scrolling, not one waiting below the edge.
+  if (!still.matches) for (const art of bands) {
+    if (art.seen && art.toy.scroll && art.top - scrollY < innerHeight && art.top + art.height - scrollY > 0) {
+      art.toy.scroll(px); wake();
+    }
+  }
   // While the page scrolls, only the reading line chooses: projects that pass under
   // a mouse lying still are not pointed at. It counts again once it moves.
   pointed = null;
@@ -301,4 +366,10 @@ watch();
 reprint();
 look();
 for (const art of bands) near.observe(art.band);
+// In the first window the basket is empty at first, and its wheel drops in as the name settles.
+setTimeout(() => {
+  if (still.matches) return;
+  for (const { seen, toy } of bands) if (seen && toy.scroll) toy.scroll(0);
+  ask(); wake();
+}, Math.max(0, toys.basket.arrives - performance.now()) + 20);
 if (woods) ahead.observe(woods); // a cached page may still be without it

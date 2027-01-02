@@ -1,7 +1,7 @@
 /* What the landing page and the error pages share: links, the bar, the wordmark
    and the blue bands. Loads after tokens.css and the shared identity chip sheet,
    whose signed-out button it redraws as a quiet link. */
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--bar, 72px) + 16px); } /* what is tabbed to stays clear of the bar */
 body { background: var(--plaque-paper); }
 .home {
   /* What this part of the page is printed on, and with. .flip swaps them. */
@@ -52,7 +52,8 @@ main:focus { outline: 0; }
   padding: 0 var(--home-gutter);
   font-size: 16px; line-height: 1.5;
 }
-.home-bar { min-height: 72px; position: relative; z-index: 2; }
+.home-bar { min-height: 72px; position: sticky; top: -120px; z-index: 5; transition: top 200ms ease-out, background-color 200ms; }
+.bar-back .home-bar, .home-bar:has(:focus-visible) { top: 0; background: var(--plaque-paper); box-shadow: 0 1px var(--plaque-line); } /* js/home.js: somebody scrolls up */
 .foot { min-height: 88px; padding-block: var(--plaque-s-4); color: var(--text-3); }
 .home-bar nav, .foot nav { display: flex; flex-wrap: wrap; gap: 0 var(--plaque-s-5); }
 .home-bar nav a, .plaque-chrome .identity-chip:not([data-state="authed"]) {
@@ -152,11 +153,12 @@ main:focus { outline: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .home-name i { animation: none; }
-  .home a, .theme-toggle { transition: none; }
+  .home a, .theme-toggle, .home-bar { transition: none; }
   .theme-toggle:active { transform: none; }
 }
 @media (forced-colors: active) {
   .home-name { forced-color-adjust: none; color: CanvasText; } /* or its backplate covers the portrait */
+  .bar-back .home-bar, .home-bar:has(:focus-visible) { outline: 1px solid; }
   .flip { border-top: 1px solid; } /* the band's colour is gone, so mark where it starts */
 }
 @media print {

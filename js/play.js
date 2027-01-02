@@ -17,16 +17,14 @@ export const speedOf = (trail, now) => {
  *  into a point of it. `still` says that nothing may move. `wake` is called when the toy
  *  may have changed, and `played` once for each time somebody really plays. */
 export function hand(el, toy, { at, still, wake, played }) {
-  let held = null, met = false, worn = "";
+  let held = null, met = false;
   const wear = (name) => {
-    worn = name;
-    for (const c of ["can-grab", "can-press", "is-held"]) el.classList[c === name ? "add" : "remove"](c);
+    for (const c of ["can-grab", "is-held"]) el.classList[c === name ? "add" : "remove"](c);
   };
-  // Without motion there is nothing to drag, but a light can still go on.
-  const under = (e) => (still() && toy.grab ? null : toy.hit(at(e), e.pointerType === "mouse" ? 0 : 1));
+  const under = (e) => (still() ? null : toy.hit(at(e), e.pointerType === "mouse" ? 0 : 1));
   const hover = (e) => {
     const part = e.pointerType === "mouse" && under(e);
-    wear(part ? (toy.grab ? "can-grab" : "can-press") : "");
+    wear(part ? "can-grab" : "");
   };
   /** Every way a hold can end comes here. Only a hand that lets go throws. */
   const drop = (speed = { x: 0, y: 0 }) => {
@@ -44,7 +42,7 @@ export function hand(el, toy, { at, still, wake, played }) {
     if (!part) return;
     held = { id: e.pointerId, part, from: at(e), x: e.clientX, y: e.clientY, trail: [], dragging: false };
     el.setPointerCapture?.(e.pointerId); // so letting go outside the window is heard too
-    if (toy.grab) wear("is-held");
+    wear("is-held");
   });
   el.addEventListener("pointermove", (e) => {
     if (!held) {
@@ -59,7 +57,7 @@ export function hand(el, toy, { at, still, wake, played }) {
     const p = at(e);
     if (!held.dragging) {
       const dx = Math.abs(e.clientX - held.x), dy = Math.abs(e.clientY - held.y), mouse = e.pointerType === "mouse";
-      if (!toy.grab || Math.hypot(dx, dy) < (mouse ? SLACK.mouse : SLACK.touch)) return;
+      if (Math.hypot(dx, dy) < (mouse ? SLACK.mouse : SLACK.touch)) return;
       if (!mouse && dy >= dx) return; // a finger that goes up or down is scrolling
       held.dragging = true;
       toy.grab(held.part, p);
@@ -76,7 +74,7 @@ export function hand(el, toy, { at, still, wake, played }) {
     drop(speedOf(trail, e.timeStamp));
     // A press that ended elsewhere was no click.
     if (!dragging && Math.hypot(e.clientX - x, e.clientY - y) < 2 * SLACK.touch) {
-      toy.push(part, from, still());
+      toy.push(part, from);
       played();
       wake();
     }
@@ -91,8 +89,6 @@ export function hand(el, toy, { at, still, wake, played }) {
   document.addEventListener("visibilitychange", () => { if (document.hidden) drop(); });
   return {
     get held() { return !!held; },
-    /** Whether a mouse is on something that a click switches. */
-    get pressing() { return worn === "can-press"; },
     drop,
   };
 }

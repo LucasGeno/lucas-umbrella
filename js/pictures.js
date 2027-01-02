@@ -1,8 +1,10 @@
 // One picture per project, drawn in a 100 x 100 box. Opacity is ink: 1 prints
 // solid, 0 prints nothing. `lit` is true for pale ink on blue, which prints the
 // lights instead of the shadows, so round things are lit from the same side.
-// The first three also take a `pose`, which js/toys.js works out: they can be played
+// The first three also take a `pose`, which their toy works out: they can be played
 // with, and move with the scroll. Their measures are shared, so a hand feels what it sees.
+import { drawBasket } from "./basket.js";
+
 const TAU = Math.PI * 2;
 const ink = (g, amount) => {
   g.fillStyle = g.strokeStyle = `rgb(0 0 0 / ${amount})`;
@@ -38,12 +40,34 @@ const block = (g, x, y, w, h, r, amount, gap = 0) => {
   g.fill(shape);
 };
 
+let grapeSprites = null, leafPath = null;
+const grapeSprite = (lit) => {
+  if (!grapeSprites) {
+    grapeSprites = [false, true].map((isLit) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 54; // r = 8.3 at 3 px/unit, with 2 px margin
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.translate(27, 27); g.scale(3, 3);
+      const light = g.createRadialGradient(-8.3 * 0.35, -8.3 * 0.4, 0.83, 0, 0, 8.3 * 1.05);
+      for (const [at, amount] of isLit ? [[0, 1], [0.35, 0.6], [1, 0.12]] : [[0, 0], [0.3, 0.25], [1, 1]]) light.addColorStop(at, `rgb(0 0 0 / ${amount})`);
+      g.fillStyle = light;
+      g.beginPath(); g.arc(0, 0, 8.3, 0, TAU); g.fill();
+      return c;
+    });
+  }
+  return grapeSprites[+!!lit];
+};
+
 function grape(g, x, y, r, lit) {
-  const gap = new Path2D();
-  const ball = new Path2D();
-  gap.arc(x, y, r + 1.1, 0, 7);
-  ball.arc(x, y, r, 0, 7);
-  cut(g, gap);
+  g.globalCompositeOperation = "destination-out";
+  g.fillStyle = "#000";
+  g.beginPath(); g.arc(x, y, r + 1.1, 0, TAU); g.fill();
+  g.globalCompositeOperation = "source-over";
+  if (g.canvas && typeof document !== "undefined") {
+    const s = (r * 27) / 24.9; // sprite radius is 24.9 px inside a 54 px canvas
+    g.drawImage(grapeSprite(lit), x - s, y - s, 2 * s, 2 * s);
+    return;
+  }
   const light = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.05);
   const stops = lit
     ? [
@@ -58,7 +82,7 @@ function grape(g, x, y, r, lit) {
       ];
   for (const [at, amount] of stops) light.addColorStop(at, `rgb(0 0 0 / ${amount})`);
   g.fillStyle = light;
-  g.fill(ball);
+  g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
 }
 
 // The bunch at rest: the peg it hangs from, two joints of the stem, the leaf's tip, and
@@ -71,14 +95,6 @@ for (const [n, y] of ROWS) for (let i = 0; i < n; i++) {
 }
 const LEAF = [53, 15]; // where it grows from the stem
 
-// The house: its windows as [x, y, width, height], and the door on its right post,
-// which swings towards you. `x` is its free edge, `near` how much larger that stands.
-export const PANES = { up: [43, 28, 14, 13], side: [19, 58, 14, 16] };
-export const doorway = (open) => {
-  const angle = open * 2.614;
-  return { x: 60 - 22 * Math.cos(angle), near: 8 * Math.sin(angle) };
-};
-
 // The bicycle: its hubs, how large a wheel is, and its tubes from end to end.
 export const HUBS = [[21, 64], [79, 64]];
 export const WHEEL = 19;
@@ -90,8 +106,10 @@ export const FRAME = [
 ];
 
 export const pictures = {
+  basket: drawBasket,
+
   // A bunch of grapes under its leaf. `at` says where each part of BUNCH hangs now.
-  farmcore(g, lit, at) {
+  farmcore(g, lit, at, view) {
     const [peg, bend, end, tip] = at;
     ink(g, 1);
     g.lineCap = g.lineJoin = "round";
@@ -103,44 +121,15 @@ export const pictures = {
     g.rotate(Math.atan2(tip.y - bend.y, tip.x - bend.x) - Math.atan2(BUNCH[3][1] - BUNCH[1][1], BUNCH[3][0] - BUNCH[1][0]));
     g.translate(-LEAF[0], -LEAF[1]);
     ink(g, lit ? 0.55 : 0.75);
-    g.fill(new Path2D("M53 15C60 2 76-3 95 4 94 20 82 30 66 27 60 26 56 22 53 15Z"));
+    g.fill(leafPath ??= new Path2D("M53 15C60 2 76-3 95 4 94 20 82 30 66 27 60 26 56 22 53 15Z"));
     erase(g, () => line(g, 1.8, [LEAF, [84, 10]]));
     g.restore();
-    for (let i = 4; i < at.length; i++) grape(g, at[i].x, at[i].y, BUNCH[i][2], lit);
-  },
-
-  // AsLocals: a home. `door` is how far it stands open, `up` and `side` how bright
-  // the windows are, all from 0 to 1.
-  aslocals(g, lit, { door: open, up, side }) {
-    const gap = (path) =>
-      erase(g, () => {
-        g.lineWidth = 5;
-        g.stroke(path);
-      });
-    const pane = ([x, y, w, h], light) => {
-      const path = new Path2D(`M${x} ${y}h${w}v${h}h${-w}Z`);
-      cut(g, path);
-      ink(g, lit ? light : 1 - light);
-      g.fill(path);
-    };
-    g.lineJoin = g.lineCap = "round";
-    ink(g, 1);
-    g.fillRect(72, 6, 10, 28);
-    ink(g, lit ? 0.4 : 0.32);
-    g.fill(new Path2D("M50 18 88 51V97H12V51Z"));
-    const roof = new Path2D("M50 2 99 44 92 52 50 16 8 52 1 44Z");
-    gap(roof);
-    ink(g, 1);
-    g.fill(roof);
-    pane(PANES.up, up);
-    pane(PANES.side, side);
-    pane([38, 54, 22, 43], 1);
-    const { x, near } = doorway(open);
-    const door = new Path2D(`M60 54 ${x} ${54 - near}V${97 + near * 1.5}L60 97Z`);
-    gap(door);
-    cut(g, door);
-    ink(g, lit ? 0.62 : 1);
-    g.fill(door);
+    const y0 = view ? view.y : -1e9, y1 = view ? view.y + view.h : 1e9;
+    for (let i = 4; i < at.length; i++) {
+      const r = BUNCH[i][2], gy = at[i].y;
+      if (gy + r + 1.5 < y0 || gy - r - 1.5 > y1) continue;
+      grape(g, at[i].x, gy, r, lit);
+    }
   },
 
   // What the shops sell: a bicycle. Of each wheel, `turn` is how far round it is, and
@@ -168,42 +157,32 @@ export const pictures = {
     disc(g, 48, 64, 5);
   },
 
-  // The purchase-order autopilot: a full order basket.
-  autopilot(g) {
+  // NightFlow: a night train, met head on, its lamps lit and the track running under it.
+  nightflow(g, lit) {
     g.lineCap = g.lineJoin = "round";
-    for (const [x, y, w, h, amount] of [[24, 24, 19, 22, 0.55], [45, 14, 15, 32, 1], [62, 28, 18, 18, 0.3]]) {
-      ink(g, amount);
-      g.fillRect(x, y, w, h);
-    }
+    ink(g, lit ? 0.5 : 0.6);
+    for (const [y, half] of [[88, 31], [95, 40]]) g.fillRect(50 - half, y, 2 * half, 3.4);
     ink(g, 1);
-    g.lineWidth = 3.6;
-    g.beginPath();
-    g.moveTo(14, 48);
-    g.bezierCurveTo(16, -12, 84, -12, 86, 48);
-    g.stroke();
-    g.fill(new Path2D("M6 46H94L84 92H16Z"));
-    erase(g, () => {
-      for (let i = 0; i < 6; i++) {
-        const x = 22 + i * 11.2;
-        line(g, 4.4, [[x, 60], [x + (50 - x) * 0.12, 81]]);
-      }
-    });
-  },
-
-  // The Ledger: a front page, square to the dots so its lines print clean.
-  ledger(g) {
-    block(g, 20, 3, 70, 88, 2, 0.4);
-    block(g, 10, 9, 72, 89, 2, 1, 3);
-    block(g, 14, 13, 64, 81, 0, 0);
-    for (const [x, y, w, h, amount] of [
-      [20, 19, 52, 13, 1],
-      [20, 39, 26, 26, 0.6],
-      [52, 39, 20, 5, 1], [52, 49.5, 20, 5, 1], [52, 60, 20, 5, 1],
-      [20, 72, 52, 5, 1], [20, 82.5, 38, 5, 1],
-    ]) {
-      ink(g, amount);
-      g.fillRect(x, y, w, h);
+    for (const side of [-1, 1]) line(g, 3.4, [[50 + side * 17, 82], [50 + side * 27, 99]]);
+    line(g, 2.8, [[38, 9], [50, 1.5], [62, 9]]); // takes its power from the wire
+    line(g, 2.8, [[28, 1.5], [72, 1.5]]);
+    const body = new Path2D("M34 9H66C78 9 83 17 84 30L87 74Q87 84 78 84H22Q13 84 13 74L16 30C17 17 22 9 34 9Z");
+    cut(g, body);
+    ink(g, lit ? 0.42 : 1);
+    g.fill(body);
+    const glass = new Path2D("M33 19H67Q73 19 74 26L76 43Q76 47 72 47H28Q24 47 24 43L26 26Q27 19 33 19Z");
+    cut(g, glass);
+    ink(g, lit ? 1 : 0.14);
+    g.fill(glass);
+    erase(g, () => g.fillRect(48.4, 18, 3.2, 30));
+    for (const x of [28, 72]) {
+      erase(g, () => disc(g, x, 62, 7.6));
+      ink(g, lit ? 1 : 0);
+      disc(g, x, 62, 6);
     }
+    block(g, 41, 58, 18, 4, 1, lit ? 1 : 0);
+    block(g, 41, 66, 18, 4, 1, lit ? 1 : 0);
+    block(g, 20, 76, 60, 5, 2, lit ? 0.9 : 0.35, 1);
   },
 
   // hereloop: an armchair put out on the kerb, with a label on its back.
@@ -220,6 +199,39 @@ export const pictures = {
     cut(g, new Path2D("M0 0 11 9V34H-11V9Z"));
     ink(g, 1);
     disc(g, 0, 11, 3.4);
+    g.restore();
+  },
+
+  // E. coli tracking: a dish under the microscope, where one cell has just become two.
+  ect(g) {
+    ink(g, 1);
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(50, 50, 46, 0, TAU);
+    g.stroke();
+    ink(g, 0.12);
+    disc(g, 50, 50, 44);
+    const cell = (x, y, angle, long, amount) => {
+      g.save();
+      g.translate(x, y);
+      g.rotate(angle);
+      const rod = new Path2D();
+      rod.roundRect(-long / 2, -6, long, 12, 6);
+      g.lineWidth = 3;
+      erase(g, () => g.stroke(rod));
+      cut(g, rod);
+      ink(g, amount);
+      g.fill(rod);
+      g.restore();
+    };
+    cell(32, 30, 0.5, 26, 0.6);
+    cell(70, 34, 1.35, 27, 0.75);
+    cell(66, 76, -0.3, 24, 0.6);
+    g.save();
+    g.translate(37, 60);
+    g.rotate(-0.75);
+    cell(-12.4, 0, 0.12, 22, 1);
+    cell(12.4, 0, -0.16, 22, 1);
     g.restore();
   },
 };

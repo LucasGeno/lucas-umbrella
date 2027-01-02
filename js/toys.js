@@ -1,14 +1,12 @@
 // How the three pictures in the bands move, each the way the real thing would. A
 // toy holds the state of one picture and no pixels: js/play.js gives it a hand,
-// js/landing.js the scroll and the time, and js/pictures.js draws its `pose`.
+// js/landing.js the scroll and the time, and js/pictures.js draws its `pose`. The basket
+// has a file of its own.
 // Places are in the drawing's own box of 100, seconds are seconds.
-import { BUNCH, FRAME, HUBS, PANES, WHEEL, doorway } from "./pictures.js";
+import { makeBasket } from "./basket.js";
+import { BUNCH, FRAME, HUBS, WHEEL } from "./pictures.js";
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const ease = (t, a, b) => {
-  const x = clamp((t - a) / (b - a), 0, 1);
-  return x * x * (3 - 2 * x);
-};
 /** Runs `step` in equal small steps however often the screen asks, so a toy moves
  *  the same on every screen. A tab that slept goes on where it was. */
 const evenly = (step, h) => {
@@ -23,7 +21,7 @@ const REACH = 17.7;                // grapes closer than this at rest are neighb
 const NET = 620, STEM = 2600;      // how stiff a link is: between grapes, and in the stem
 const RUB = 5;                     // links lose speed along themselves, so jostling dies first
 const HOME = 21, AIR = 1.3;        // what brings the bunch back, and what stops it
-const ROOM = 14.6, PRESS = 1500;   // grapes nearer than this press each other away
+const ROOM = 14.6, ROOM2 = ROOM * ROOM, PRESS = 1500;   // grapes nearer than this press each other away
 const GRIP = 1500, FASTEST = 420;
 const SEEN = 0.2;                  // moving less than this changes no dot one could see
 const LEAF = 3, FIRST = 4;         // the leaf's tip, and the first grape, in BUNCH
@@ -50,9 +48,11 @@ export function makeGrapes() {
     // lets go, and each one drifts home.
     free = held || wind ? 0 : free + h;
     const firm = clamp((7 - free) / 3, 0, 1);
-    for (const { a, b, long, k } of pairs) {
-      const p = nodes[a], q = nodes[b], dx = q.x - p.x, dy = q.y - p.y, far = Math.hypot(dx, dy) || 0.01;
-      if (!k && far >= ROOM) continue;
+    for (let i = 0; i < pairs.length; i++) {
+      const pair = pairs[i], a = pair.a, k = pair.k, long = pair.long;
+      const p = nodes[a], q = nodes[pair.b], dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy;
+      if (!k && d2 >= ROOM2) continue;
+      const far = Math.sqrt(d2) || 0.01;
       const ux = dx / far, uy = dy / far, close = Math.min(ROOM, long);
       let pull = firm * k * (far - long) + (k ? RUB * ((q.vx - p.vx) * ux + (q.vy - p.vy) * uy) : 0);
       if (a >= FIRST && far < close) pull += firm * PRESS * (far - close);
@@ -61,19 +61,20 @@ export function makeGrapes() {
     }
     wind = Math.abs(wind) < 0.5 ? 0 : wind * Math.exp(-h * 7);
     let most = Math.abs(wind);
-    nodes.forEach((n, i) => {
-      if (!i) return void Object.assign(n, { ...rest[0], vx: 0, vy: 0 }); // the peg
-      const home = rest[i], deep = home.y / 60, back = i === LEAF ? 3 * HOME : HOME;
+    nodes[0].x = rest[0].x; nodes[0].y = rest[0].y; nodes[0].vx = 0; nodes[0].vy = 0; // the peg
+    for (let i = 1; i < nodes.length; i++) {
+      const n = nodes[i], home = rest[i], deep = home.y / 60, back = i === LEAF ? 3 * HOME : HOME;
       n.vx += h * (back * (home.x - n.x) - AIR * n.vx + wind * deep);
       n.vy += h * (back * (home.y - n.y) - AIR * n.vy + Math.abs(wind) * 0.25 * deep);
-      if (held?.i === i) {
+      if (held && held.i === i) {
         n.vx += h * (GRIP * (held.x - n.x) - 60 * n.vx);
         n.vy += h * (GRIP * (held.y - n.y) - 60 * n.vy);
       }
-      const v = Math.hypot(n.vx, n.vy), slow = v > FASTEST ? FASTEST / v : 1;
+      const v = Math.sqrt(n.vx * n.vx + n.vy * n.vy), slow = v > FASTEST ? FASTEST / v : 1;
       n.x += (n.vx *= slow) * h; n.y += (n.vy *= slow) * h;
-      most = Math.max(most, v / 8, Math.hypot(n.x - home.x, n.y - home.y));
-    });
+      const hx = n.x - home.x, hy = n.y - home.y;
+      most = Math.max(most, v / 8, Math.sqrt(hx * hx + hy * hy));
+    }
     if (!held && most < SEEN) toy.settle();
   }, 1 / 240);
 
@@ -132,6 +133,8 @@ export function makeGrapes() {
   };
   return toy;
 }
+
+makeGrapes.room = 1 / 3; // to swing out
 
 // ---- the bicycle: `x` is how far it stands from its place, in widths of the picture ----
 const UNITS = 108, ROUND = WHEEL / UNITS; // a wheel's radius, in widths
@@ -241,56 +244,10 @@ export function makeBicycle() {
   return toy;
 }
 
-// ---- the house: scrolling opens it, until somebody sets a part of it ----
-const LIGHT = 0.14;                 // s a lamp takes to come on
-const OPENS = { door: [0.27, 0.95], up: [0.09, 0.22], side: [0.22, 0.36] }; // when, while scrolling
+/** The bicycle rolls by while its band crosses the window. */
+const ROLL = 0.2; // how far, in parts of its width
+makeBicycle.scrolled = ({ done, y, view, height, clamp: within }) => ((done ? 0.5 : within((view - y) / (view + height))) - 0.5) * ROLL;
 
-export function makeHouse() {
-  const parts = Object.fromEntries(Object.keys(OPENS).map((name) => [name, { at: 0, aim: 0, v: 0, own: false }]));
-  const { door } = parts;
-  let awake = false;
-  const tick = evenly((h) => {
-    awake = false;
-    for (const part of Object.values(parts)) {
-      if (part === door) {
-        part.v += h * (75 * (part.aim - part.at) - 9 * part.v);
-        part.at += part.v * h;
-        if (part.at < 0) { part.at = 0; part.v *= -0.3; } // it knocks against its frame
-        if (Math.abs(part.aim - part.at) < 0.002 && Math.abs(part.v) < 0.02) { part.at = part.aim; part.v = 0; }
-      } else part.at += clamp(part.aim - part.at, -h / LIGHT, h / LIGHT);
-      awake ||= part.at !== part.aim || !!part.v;
-    }
-  }, 1 / 240);
-  const inside = (p, [x, y, w, h], room) => p.x > x - room && p.x < x + w + room && p.y > y - room && p.y < y + h + room;
-  return {
-    parts,
-    get awake() { return awake; },
-    hit(p, soft = 0) {
-      const { x, near } = doorway(door.at), left = Math.min(38, x), right = Math.max(60, x);
-      if (inside(p, [left, 54 - near, right - left, 45 + near], soft)) return { name: "door" };
-      const name = Object.keys(PANES).find((n) => inside(p, PANES[n], 1 + 3 * soft));
-      return name ? { name } : null;
-    },
-    push({ name }, _p, still) {
-      const part = parts[name];
-      part.aim = part.aim > 0.5 ? 0 : 1;
-      part.own = awake = true;
-      if (still) this.settle();
-    },
-    stir() { door.v += door.at > 0.5 ? -1.6 : 1.6; awake = true; },
-    step(dt) { if (awake) tick(dt); return awake; },
-    settle() { for (const part of Object.values(parts)) { part.at = part.aim; part.v = 0; } awake = false; },
-    /** `t` is how far scrolling has come. It moves every part that nobody has set. */
-    pose(t) {
-      for (const [name, part] of Object.entries(parts)) if (!part.own) {
-        const aim = ease(t, ...OPENS[name]);
-        part.at = Math.max(0, part.at + aim - part.aim);
-        part.aim = aim;
-      }
-      return { door: door.at, up: parts.up.at, side: parts.side.at };
-    },
-    key(t) { return Object.values(this.pose(t)).map((v) => v.toFixed(3)).join(); },
-  };
-}
-
-export const toys = { farmcore: makeGrapes, importer: makeBicycle, aslocals: makeHouse };
+// A toy's `room` is how much wider its canvas is than its box, on the side away from the edge
+// of the page. `scrolled` tells where the page stands, as the number its `pose` and `key` take.
+export const toys = { basket: makeBasket, farmcore: makeGrapes, importer: makeBicycle };
