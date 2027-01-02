@@ -87,7 +87,6 @@ const bands = [...document.querySelectorAll(".art")].map((el) => {
       if (busy()) art.dent.want = 0;
       ask(); wake();
     },
-    played: () => band.dispatchEvent(new CustomEvent("played", { bubbles: true, detail: name })),
   });
   feel(band, canvas, art.dent, ask, busy);
   return art;
@@ -282,31 +281,6 @@ const ahead = new IntersectionObserver(([e]) => {
     .then(({ makeForest }) => { forest = makeForest(woods, { lit: () => isLit(woods), still, pace: PRINT }); })
     .catch(() => woods.classList.add("no-pictures")); // close the room kept for it
 }, { rootMargin: "100% 0px" });
-
-// ---- the surprise: whoever has played with all three pictures sees the lynx walk by, once ----
-const CALM = 1200;              // ms after the hand has let go
-const liked = new Set();
-let pressed = false, strolled = false, wait = 0;
-const soonStroll = () => {
-  clearTimeout(wait);
-  wait = setTimeout(() => {
-    if (pressed) return; // letting go starts the wait again
-    wait = 0;
-    if (still.matches) return;
-    strolled = true;
-    import("./stroll.js")
-      .then(({ stroll }) => stroll({ lit: () => isLit(root), still, pace: PRINT }))
-      .catch(() => {}); // then nobody knows there was one
-  }, CALM);
-};
-for (const type of ["pointerdown", "pointerup", "pointercancel", "blur"]) addEventListener(type, () => {
-  pressed = type === "pointerdown";
-  if (wait) soonStroll();
-}, { capture: true, passive: true });
-document.addEventListener("played", ({ detail }) => {
-  liked.add(detail);
-  if (liked.size === bands.length && !strolled) soonStroll();
-});
 
 // ---- scrolling ----
 // A print costs more than a frame on a slow machine, so there are at most 24 a

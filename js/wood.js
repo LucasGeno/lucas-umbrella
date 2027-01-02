@@ -2,7 +2,6 @@
 // for each depth of the wood, the eyes in the dark under it, and the lynx they belong to.
 // Opacity is ink, as in js/pictures.js. Things are described by how dark they are, and
 // `lit` prints their lights instead. The light falls from the upper left.
-// js/stroll.js draws the same lynx on its feet, with these pens and this face.
 // With `lit` set to COVER a drawing gives what it hides of the things behind it.
 export const COVER = "cover";
 export const MARGIN = 96;       // px drawn past every edge, for the layers to slide by
