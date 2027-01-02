@@ -21,7 +21,7 @@ const REACH = 17.7;                // grapes closer than this at rest are neighb
 const NET = 620, STEM = 2600;      // how stiff a link is: between grapes, and in the stem
 const RUB = 5;                     // links lose speed along themselves, so jostling dies first
 const HOME = 21, AIR = 1.3;        // what brings the bunch back, and what stops it
-const ROOM = 14.6, PRESS = 1500;   // grapes nearer than this press each other away
+const ROOM = 14.6, ROOM2 = ROOM * ROOM, PRESS = 1500;   // grapes nearer than this press each other away
 const GRIP = 1500, FASTEST = 420;
 const SEEN = 0.2;                  // moving less than this changes no dot one could see
 const LEAF = 3, FIRST = 4;         // the leaf's tip, and the first grape, in BUNCH
@@ -48,9 +48,11 @@ export function makeGrapes() {
     // lets go, and each one drifts home.
     free = held || wind ? 0 : free + h;
     const firm = clamp((7 - free) / 3, 0, 1);
-    for (const { a, b, long, k } of pairs) {
-      const p = nodes[a], q = nodes[b], dx = q.x - p.x, dy = q.y - p.y, far = Math.hypot(dx, dy) || 0.01;
-      if (!k && far >= ROOM) continue;
+    for (let i = 0; i < pairs.length; i++) {
+      const pair = pairs[i], a = pair.a, k = pair.k, long = pair.long;
+      const p = nodes[a], q = nodes[pair.b], dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy;
+      if (!k && d2 >= ROOM2) continue;
+      const far = Math.sqrt(d2) || 0.01;
       const ux = dx / far, uy = dy / far, close = Math.min(ROOM, long);
       let pull = firm * k * (far - long) + (k ? RUB * ((q.vx - p.vx) * ux + (q.vy - p.vy) * uy) : 0);
       if (a >= FIRST && far < close) pull += firm * PRESS * (far - close);
@@ -59,19 +61,20 @@ export function makeGrapes() {
     }
     wind = Math.abs(wind) < 0.5 ? 0 : wind * Math.exp(-h * 7);
     let most = Math.abs(wind);
-    nodes.forEach((n, i) => {
-      if (!i) return void Object.assign(n, { ...rest[0], vx: 0, vy: 0 }); // the peg
-      const home = rest[i], deep = home.y / 60, back = i === LEAF ? 3 * HOME : HOME;
+    nodes[0].x = rest[0].x; nodes[0].y = rest[0].y; nodes[0].vx = 0; nodes[0].vy = 0; // the peg
+    for (let i = 1; i < nodes.length; i++) {
+      const n = nodes[i], home = rest[i], deep = home.y / 60, back = i === LEAF ? 3 * HOME : HOME;
       n.vx += h * (back * (home.x - n.x) - AIR * n.vx + wind * deep);
       n.vy += h * (back * (home.y - n.y) - AIR * n.vy + Math.abs(wind) * 0.25 * deep);
-      if (held?.i === i) {
+      if (held && held.i === i) {
         n.vx += h * (GRIP * (held.x - n.x) - 60 * n.vx);
         n.vy += h * (GRIP * (held.y - n.y) - 60 * n.vy);
       }
-      const v = Math.hypot(n.vx, n.vy), slow = v > FASTEST ? FASTEST / v : 1;
+      const v = Math.sqrt(n.vx * n.vx + n.vy * n.vy), slow = v > FASTEST ? FASTEST / v : 1;
       n.x += (n.vx *= slow) * h; n.y += (n.vy *= slow) * h;
-      most = Math.max(most, v / 8, Math.hypot(n.x - home.x, n.y - home.y));
-    });
+      const hx = n.x - home.x, hy = n.y - home.y;
+      most = Math.max(most, v / 8, Math.sqrt(hx * hx + hy * hy));
+    }
     if (!held && most < SEEN) toy.settle();
   }, 1 / 240);
 

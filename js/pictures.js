@@ -40,12 +40,34 @@ const block = (g, x, y, w, h, r, amount, gap = 0) => {
   g.fill(shape);
 };
 
+let grapeSprites = null, leafPath = null;
+const grapeSprite = (lit) => {
+  if (!grapeSprites) {
+    grapeSprites = [false, true].map((isLit) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 54; // r = 8.3 at 3 px/unit, with 2 px margin
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.translate(27, 27); g.scale(3, 3);
+      const light = g.createRadialGradient(-8.3 * 0.35, -8.3 * 0.4, 0.83, 0, 0, 8.3 * 1.05);
+      for (const [at, amount] of isLit ? [[0, 1], [0.35, 0.6], [1, 0.12]] : [[0, 0], [0.3, 0.25], [1, 1]]) light.addColorStop(at, `rgb(0 0 0 / ${amount})`);
+      g.fillStyle = light;
+      g.beginPath(); g.arc(0, 0, 8.3, 0, TAU); g.fill();
+      return c;
+    });
+  }
+  return grapeSprites[+!!lit];
+};
+
 function grape(g, x, y, r, lit) {
-  const gap = new Path2D();
-  const ball = new Path2D();
-  gap.arc(x, y, r + 1.1, 0, 7);
-  ball.arc(x, y, r, 0, 7);
-  cut(g, gap);
+  g.globalCompositeOperation = "destination-out";
+  g.fillStyle = "#000";
+  g.beginPath(); g.arc(x, y, r + 1.1, 0, TAU); g.fill();
+  g.globalCompositeOperation = "source-over";
+  if (g.canvas && typeof document !== "undefined") {
+    const s = (r * 27) / 24.9; // sprite radius is 24.9 px inside a 54 px canvas
+    g.drawImage(grapeSprite(lit), x - s, y - s, 2 * s, 2 * s);
+    return;
+  }
   const light = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.05);
   const stops = lit
     ? [
@@ -60,7 +82,7 @@ function grape(g, x, y, r, lit) {
       ];
   for (const [at, amount] of stops) light.addColorStop(at, `rgb(0 0 0 / ${amount})`);
   g.fillStyle = light;
-  g.fill(ball);
+  g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
 }
 
 // The bunch at rest: the peg it hangs from, two joints of the stem, the leaf's tip, and
@@ -87,7 +109,7 @@ export const pictures = {
   basket: drawBasket,
 
   // A bunch of grapes under its leaf. `at` says where each part of BUNCH hangs now.
-  farmcore(g, lit, at) {
+  farmcore(g, lit, at, view) {
     const [peg, bend, end, tip] = at;
     ink(g, 1);
     g.lineCap = g.lineJoin = "round";
@@ -99,10 +121,15 @@ export const pictures = {
     g.rotate(Math.atan2(tip.y - bend.y, tip.x - bend.x) - Math.atan2(BUNCH[3][1] - BUNCH[1][1], BUNCH[3][0] - BUNCH[1][0]));
     g.translate(-LEAF[0], -LEAF[1]);
     ink(g, lit ? 0.55 : 0.75);
-    g.fill(new Path2D("M53 15C60 2 76-3 95 4 94 20 82 30 66 27 60 26 56 22 53 15Z"));
+    g.fill(leafPath ??= new Path2D("M53 15C60 2 76-3 95 4 94 20 82 30 66 27 60 26 56 22 53 15Z"));
     erase(g, () => line(g, 1.8, [LEAF, [84, 10]]));
     g.restore();
-    for (let i = 4; i < at.length; i++) grape(g, at[i].x, at[i].y, BUNCH[i][2], lit);
+    const y0 = view ? view.y : -1e9, y1 = view ? view.y + view.h : 1e9;
+    for (let i = 4; i < at.length; i++) {
+      const r = BUNCH[i][2], gy = at[i].y;
+      if (gy + r + 1.5 < y0 || gy - r - 1.5 > y1) continue;
+      grape(g, at[i].x, gy, r, lit);
+    }
   },
 
   // What the shops sell: a bicycle. Of each wheel, `turn` is how far round it is, and

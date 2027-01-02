@@ -189,6 +189,14 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
   performance.now = () => 5000; assert.ok(at(0, 450) > 0.12 && at(0, 450) < 0.36, "only the wheel");
   performance.now = clock;
   assert.equal(at(350, 450), 1); assert.equal(at(0, 2000), 0); assert.equal(at(1900, 2000), 1);
+
+  // Upper-box clipping stays off whenever the basket moves or a part reaches outside the front.
+  t.settle();
+  const rest = t.pose(1);
+  assert.ok(t.upper(rest), "rest fits above or behind the basket front");
+  assert.ok(!t.upper({ ...rest, x: 0.5 }), "a shaken basket needs a full print");
+  assert.ok(!t.upper({ ...rest, parts: [{ x: 10, y: 30, a: 0 }, null, null, null] }), "a part tossed left into the margin needs a full print");
+  assert.ok(!t.upper({ ...rest, parts: [null, { x: 81, y: 50, a: -0.39 }, null, null] }), "a tilted saddle post past the tapered front needs a full print");
 }
 
 // ---- the hand ----

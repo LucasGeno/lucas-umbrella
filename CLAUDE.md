@@ -105,10 +105,20 @@ and the explicit publish step.
   modes that falsify it get the page without pictures: `no-pictures` on `<html>`, which
   is also there without scripts, closes the space kept for them.
 - Printing dots is the slow part. Bands take turns at 24 prints a second at most;
-  measure scrolling with the CPU slowed 4 times before adding more.
+  measure scrolling with the CPU slowed 4 and 6 times before adding more.
 - Drawing dots as circles at every print is slow: playing with the grapes fell to 18 frames a
   second. `makeScreen` in `js/print.js`, used by the bands and the forest, changes only the
-  pixels of the dots whose size changed. `press` is for the small sheet and the walking lynx.
+  pixels of the dots whose size changed: row spans erase via `TypedArray.fill`, solid interiors
+  write without branching, growing dots above radius 2 px skip erasing/neighbours, and dirty
+  bands upload tight row ranges. `press` is for the small sheet and the walking lynx.
+- Bands print only what can change and be seen: `js/landing.js` precomputes sheet sample
+  offsets per dot, clips partially visible bands vertically (with 32 px lookahead), does not
+  wake off-screen bands on scroll, and clips the standing basket to the upper box (`y < 58`)
+  when parts stay above or behind its front (`basket.upper`). `js/basket.js` caches static
+  `Path2D`s, gradients, handle and front canvases (using `willReadFrequently: true` so CPU
+  `drawImage` stays off the GPU), and keeps its 240 Hz physics allocation-free. Never call
+  `sheet.clip()` on `print.js`'s `paper()` canvas: Skia switches antialiasers and shifts dots
+  by 1/255. `js/pictures.js` caches the grape sprite and culls off-slice grapes.
 - The forest is drawn in depths. `js/forest.js` draws
   each depth once, keeps it as numbers (ink, and how much it hides) and looks those up under
   each dot. A depth that goes
