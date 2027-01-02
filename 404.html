@@ -49,11 +49,9 @@
       <a href="/tech/about">About</a>
     </nav>
     <div class="plaque-chrome">
-      <!-- Identity chip slot. identity-chip.js swaps the wrap for the /auth/me
-           fragment; until then (or without JS) this is a working Sign in link. -->
-      <div class="identity-chip-wrap">
-        <a class="identity-chip" href="/login?next=/" data-state="loading">Sign in</a>
-      </div>
+      <!-- Identity chip slot. Signed-out visitors stay quiet in the header;
+           signed-in sessions still swap in the account chip left of the toggle. -->
+      <div class="identity-chip-wrap"><span class="identity-chip" data-state="loading" data-authed-only hidden></span></div>
       <button class="theme-toggle" id="toggle" type="button" aria-label="Dark theme" title="Switch theme">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor" /></svg>
       </button>

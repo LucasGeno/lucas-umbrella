@@ -256,7 +256,7 @@ let mouse = null, pointed = null, focused = null, current = null, inView = false
 // takes up the top of the window and the line moves down with it.
 const reading = () => {
   const above = getComputedStyle(strip).position === "sticky" ? Math.max(0, strip.getBoundingClientRect().bottom) : 0;
-  const line = above + (innerHeight - above) * (above ? 0.16 : 0.5);
+  const line = above + (innerHeight - above) * (above ? 0.28 : 0.5);
   return items.findLast((item) => item.getBoundingClientRect().top <= line) ?? items[0];
 };
 // What the reader points at, or else tabbed to, or else is reading.

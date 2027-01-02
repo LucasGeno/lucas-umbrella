@@ -11,7 +11,7 @@
 
 /* ---- masthead: the portrait stands on the name, the name on the first band ---- */
 .mast {
-  --letter: calc((100cqi - 2 * var(--home-gutter)) * 0.1775); /* the wordmark's size, so the portrait scales with it */
+  --letter: calc((100cqi - 2 * var(--home-gutter)) * 0.1735); /* the wordmark's size, so the portrait scales with it */
   position: relative; padding: 0 var(--home-gutter);
   display: flex; flex-direction: column;
 }
@@ -46,7 +46,7 @@
 .art.is-held { cursor: grabbing; }
 .say { position: relative; z-index: 2; width: 41cqi; } /* over the wordmark, should its line grow */
 /* A bicycle that rolls by, a bunch that swings out or a part that is thrown passes behind the words: an edge of the band's own colour keeps them legible. */
-.band:not(.band--cover) .say { text-shadow: 3px 0 0 var(--field), -3px 0 0 var(--field), 0 3px 0 var(--field), 0 -3px 0 var(--field), 2px 2px 0 var(--field), -2px 2px 0 var(--field), 2px -2px 0 var(--field), -2px -2px 0 var(--field); }
+.band:not(.band--cover) .say { text-shadow: 3px 0 0 var(--field), -3px 0 0 var(--field), 0 3px 0 var(--field), 0 -3px 0 var(--field), 2px 2px 0 var(--field), -2px 2px 0 var(--field), 2px -2px 0 var(--field), -2px -2px 0 var(--field), 0 0 12px var(--field); }
 :is(.band h3, .forest h2) { margin: 10px 0 18px; font-size: clamp(34px, 5.1cqi, 100px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
 .home :is(.band h3, .forest h2) a { text-decoration-thickness: 0.05em; text-underline-offset: 0.13em; }
 .home :is(.band h3, .forest h2) a:hover { text-decoration-thickness: 0.09em; }
@@ -79,7 +79,9 @@
 .more h3 { font-size: clamp(24px, 2.7cqi, 50px); font-weight: 680; line-height: 1.12; letter-spacing: -0.025em; }
 :is(.more, .writing) h3 a { display: inline-block; padding: 10px 0; margin: -10px 0; }
 .home :is(.more, .writing) h3 a { text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
-.more .is-on h3 a { color: var(--mark); } /* the project on the sheet */
+.more .is-on h3 a { color: var(--mark); text-decoration-thickness: 3px; } /* the project on the sheet */
+:root[data-theme="dark"] .more li:not(.is-on) h3 a { color: var(--text-2); }
+:root[data-theme="dark"] .more .is-on h3 a { color: var(--text); text-decoration-color: var(--mark); text-decoration-thickness: 3px; }
 .more li p { margin-top: 10px; max-width: 31em; font-size: clamp(17px, 1.2cqi, 22px); color: var(--text-2); text-wrap: pretty; }
 
 /* ---- writing: a paler field of its own ---- */
@@ -132,26 +134,26 @@
   :is(.band h3, .forest h2) { margin: 6px 0 12px; font-size: clamp(31px, 9.2cqi, 60px); }
   .who b { display: inline-block; }
   .band.band--farmcore { padding-bottom: 62cqi; } /* the stem stays clear of the links */
-  .band--farmcore .art { width: 96cqi; left: auto; right: -20cqi; top: auto; bottom: -34cqi; }
+  .band--farmcore .art { width: 90cqi; left: auto; right: -12cqi; top: auto; bottom: -28cqi; }
   .band.band--basket { padding-bottom: 72cqi; }
   .band--basket .art { width: 84cqi; right: -1cqi; bottom: -10cqi; }
-  .band--importer .art { width: 104cqi; right: -20cqi; top: auto; bottom: -39cqi; }
+  .band--importer .art { width: 96cqi; right: -12cqi; top: auto; bottom: -33cqi; }
 
   /* The strip with the sheet stays at the top while its three projects pass. */
   .more { display: block; padding-block: var(--plaque-s-3) var(--plaque-s-4); }
   .more__strip {
     display: flex; align-items: center; justify-content: space-between; gap: var(--plaque-s-4);
-    margin: 0 calc(-1 * var(--home-gutter)); padding: var(--plaque-s-3) var(--home-gutter) 20px;
-    background: linear-gradient(var(--field) calc(100% - 20px), transparent); /* lines leave softly */
+    margin: 0 calc(-1 * var(--home-gutter)); padding: var(--plaque-s-2) var(--home-gutter) 14px;
+    background: linear-gradient(var(--field) calc(100% - 14px), transparent); /* lines leave softly */
   }
   .more__strip:has(canvas) { position: sticky; top: 0; z-index: 1; transition: top 200ms ease-out; } /* never pin an empty strip */
   .bar-back .more__strip:has(canvas) { top: var(--bar, 60px); } /* below the bar */
-  .sheet { flex: none; width: min(50cqi, 280px, max(180px, 28svh)); }
+  .sheet { flex: none; width: min(36cqi, 160px, max(124px, 18svh)); }
   .more ul { margin: var(--plaque-s-2) 0 0; gap: var(--plaque-s-5); }
   :is(.more, .writing) h3 { font-size: clamp(22px, 5.9cqi, 40px); }
   .more li p { margin-top: 6px; }
-  .more :is(li, .all) a { scroll-margin-top: calc(min(50cqi, 280px) + 48px); } /* clear of the strip when tabbed to */
-  .more .all { margin-top: var(--plaque-s-3); }
+  .more :is(li, .all) a { scroll-margin-top: calc(min(36cqi, 160px) + 40px); } /* clear of the strip when tabbed to */
+  .more .all { margin-top: var(--plaque-s-5); }
   .writing { padding-block: var(--plaque-s-6) var(--plaque-s-4); }
   .writing ul { grid-template-columns: minmax(0, 1fr); gap: var(--plaque-s-4); }
   .writing time { margin-top: 4px; }
@@ -182,7 +184,7 @@
   .intro .links { margin-top: 0; gap: 0 18px; }
   .intro .links li:first-child { flex-basis: 100%; }
   .mast { --letter: calc((100cqi - 2 * var(--home-gutter)) * 0.34); }
-  .mast .home-name { height: 1.535em; }
+  .mast .home-name { min-height: 1.535em; height: auto; }
   .mast .home-name__word { display: block; }
   .mast .home-name__word + .home-name__word { margin-left: 0; }
   .bust {

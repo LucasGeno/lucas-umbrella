@@ -19,12 +19,12 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
   assert.equal(part.i, low, "a hand finds the grape under it");
   // A gentle drag stretches the bunch without plucking the grape.
   g.grab(part, { x: BUNCH[low][0], y: BUNCH[low][1] });
-  g.drag({ x: BUNCH[low][0] - 22, y: BUNCH[low][1] });
+  g.drag({ x: BUNCH[low][0] - 16, y: BUNCH[low][1] });
   run(g, 0.05);
   assert.ok(!g.nodes[low].free, "a gentle tug keeps the grape attached");
   assert.ok(g.nodes[low].x < BUNCH[low][0] - 5 && Math.abs(g.nodes[6].x - BUNCH[6][0]) < 2, "the grape comes first, the rest lags");
   run(g, 1);
-  assert.ok(g.nodes[low - 5].x < BUNCH[low - 5][0] - 1.5, "then its neighbours follow");
+  assert.ok(g.nodes[low - 5].x < BUNCH[low - 5][0] - 1.0, "then its neighbours follow");
   g.drop();
   let over = 0;
   for (let i = 0; i < 120; i++) { run(g, 1 / 60); over = Math.max(over, g.nodes[low].x - BUNCH[low][0]); }
@@ -32,10 +32,12 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
   settles(g, 9, "the bunch");
   assert.equal(away(g), 0, "exactly as it hung before");
 
-  // Pulling a grape far enough plucks it off; letting go drops it out of sight for the rest of the visit.
+  // Pulling just short of PLUCK (17.5) keeps it attached; past it plucks cleanly.
   g.grab(part, { x: BUNCH[low][0], y: BUNCH[low][1] });
-  g.drag({ x: BUNCH[low][0] - 32, y: BUNCH[low][1] });
-  assert.ok(g.nodes[low].free, "pulling far enough plucks the grape");
+  g.drag({ x: BUNCH[low][0] - 14.5, y: BUNCH[low][1] });
+  assert.ok(!g.nodes[low].free, "pulling under 15 units keeps the grape attached");
+  g.drag({ x: BUNCH[low][0] - 19, y: BUNCH[low][1] });
+  assert.ok(g.nodes[low].free, "pulling 19 units plucks the grape");
   g.drop({ x: -20, y: 10 });
   run(g, 0.15);
   assert.ok(g.nodes[low].y > BUNCH[low][1], "dropped, it falls");
@@ -44,6 +46,15 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
   assert.equal(g.hit({ x: BUNCH[low][0], y: BUNCH[low][1] }), null, "a gone grape cannot be grabbed again");
   g.settle();
   assert.ok(g.nodes[low].gone, "settling keeps plucked grapes gone until reload");
+
+  // A second grape pulled further also plucks and drops cleanly.
+  const other = BUNCH.length - 2;
+  g.grab({ i: other }, { x: BUNCH[other][0], y: BUNCH[other][1] });
+  g.drag({ x: BUNCH[other][0] - 22, y: BUNCH[other][1] });
+  assert.ok(g.nodes[other].free, "pulling far enough plucks another grape");
+  g.drop({ x: -20, y: 10 });
+  settles(g, 6, "the second dropped grape");
+  assert.ok(g.nodes[other].gone && !g.nodes[other].free, "second grape disappears cleanly");
 
   // However hard it is treated, attached grapes stay in one piece and dropped ones disappear cleanly.
   const g2 = makeGrapes();
@@ -65,7 +76,7 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
   assert.ok(g3.nodes[9].x > BUNCH[9][0] + 2, "a click on the left pushes to the right");
   g3.settle();
   g3.grab({ i: 9 }, { x: BUNCH[9][0], y: BUNCH[9][1] });
-  g3.drag({ x: BUNCH[9][0] + 18, y: BUNCH[9][1] }); // pushed right into its neighbours without plucking
+  g3.drag({ x: BUNCH[9][0] + 11, y: BUNCH[9][1] }); // pushed right into its neighbours without plucking
   run(g3, 1);
   let nearest = 99;
   for (let a = 4; a < g3.nodes.length; a++) for (let b = a + 1; b < g3.nodes.length; b++) nearest = Math.min(nearest, Math.hypot(g3.nodes[a].x - g3.nodes[b].x, g3.nodes[a].y - g3.nodes[b].y));

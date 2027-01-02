@@ -23,7 +23,7 @@ const RUB = 5;                     // links lose speed along themselves, so jost
 const HOME = 21, AIR = 1.3;        // what brings the bunch back, and what stops it
 const ROOM = 14.6, ROOM2 = ROOM * ROOM, PRESS = 1500;   // grapes nearer than this press each other away
 const GRIP = 1500, FASTEST = 420;
-const PLUCK = 26, FALL = 340;      // pull further than PLUCK from home to pluck a grape; gravity when dropped
+const PLUCK = 17.5, FALL = 340;    // pull further than PLUCK from home to pluck a grape; gravity when dropped
 const SEEN = 0.2;                  // moving less than this changes no dot one could see
 const LEAF = 3, FIRST = 4;         // the leaf's tip, and the first grape, in BUNCH
 
@@ -91,8 +91,13 @@ export function makeGrapes() {
       n.vx += h * (back * (home.x - n.x) - AIR * n.vx);
       n.vy += h * (back * (home.y - n.y) - AIR * n.vy);
       if (held && held.i === i) {
-        n.vx += h * (GRIP * (held.x - n.x) - 60 * n.vx);
-        n.vy += h * (GRIP * (held.y - n.y) - 60 * n.vy);
+        held.t += h;
+        held.still += h;
+        const shiver = held.i >= FIRST && held.tension > 0.65 && held.still < 0.35
+          ? Math.sin(held.t * 52) * 0.7 * ((held.tension - 0.65) / 0.35) * (1 - held.still / 0.35)
+          : 0;
+        n.vx += h * (GRIP * (held.x + shiver - n.x) - 60 * n.vx);
+        n.vy += h * (GRIP * (held.y + shiver * 0.6 - n.y) - 60 * n.vy);
       }
       const v = Math.sqrt(n.vx * n.vx + n.vy * n.vy), slow = v > FASTEST ? FASTEST / v : 1;
       n.x += (n.vx *= slow) * h; n.y += (n.vy *= slow) * h;
@@ -116,7 +121,7 @@ export function makeGrapes() {
     },
     grab({ i }, p) {
       if (nodes[i].gone || nodes[i].free) return;
-      held = { i, dx: nodes[i].x - p.x, dy: nodes[i].y - p.y, x: nodes[i].x, y: nodes[i].y };
+      held = { i, dx: nodes[i].x - p.x, dy: nodes[i].y - p.y, x: nodes[i].x, y: nodes[i].y, tension: 0, t: 0, still: 0 };
       awake = true;
     },
     /** Pull gently to swing the bunch; pull a grape further than PLUCK to detach it from the stem. */
@@ -128,13 +133,17 @@ export function makeGrapes() {
         const x = tx - home.x, y = ty - home.y, far = Math.hypot(x, y) || 1;
         if (far > PLUCK) {
           n.free = true;
+          held.tension = 0;
           // Small opposite recoil on nearby attached grapes when one pops off.
           const ux = x / far, uy = y / far;
           kick(home, (q, _j, near) => { q.vx -= near * 32 * ux; q.vy -= near * 32 * uy; });
         } else {
+          held.tension = clamp(far / PLUCK, 0, 1);
           const give = 46 * Math.tanh(far / 60) / far;
-          held.x = home.x + x * give;
-          held.y = Math.max(12, home.y + y * give);
+          const nx = home.x + x * give, ny = Math.max(12, home.y + y * give);
+          if (Math.hypot(nx - held.x, ny - held.y) > 0.05) held.still = 0;
+          held.x = nx;
+          held.y = ny;
           return;
         }
       }

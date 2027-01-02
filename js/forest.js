@@ -200,7 +200,7 @@ export function makeForest(section, { lit, still, pace }) {
   };
   // A little further out than where it showed itself before it hides, so that it never dithers.
   const wanted = () => {
-    if (still.matches || focused || tapped) return 1;
+    if (still.matches || focused || tapped || section.matches?.(":has(:focus-visible)")) return 1;
     if (hover.matches) return mouse && close(mouse, shown ? 1.15 : 0.95) ? 1 : 0;
     const y = level(); // without a mouse the eyes are seen first, and then the rest
     return y > (shown ? 0 : 0.12) && y < (shown ? 0.96 : 0.85) ? 1 : 0;
@@ -243,8 +243,22 @@ export function makeForest(section, { lit, still, pace }) {
   section.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch" && scene) { mouse = place(e); wake(); } }, { passive: true });
   section.addEventListener("pointerleave", () => { mouse = null; wake(); });
   section.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" && scene) { tapped = close(place(e), 1); wake(); } }, { passive: true });
-  section.addEventListener("focusin", (e) => { focused = e.target.matches(":focus-visible"); wake(); });
-  section.addEventListener("focusout", () => { focused = false; wake(); });
+  const checkFocus = (target) => {
+    focused = Boolean(target?.matches?.(":focus-visible") || section.matches?.(":has(:focus-visible)"));
+    wake();
+  };
+  let focusRaf = 0;
+  section.addEventListener("focusin", (e) => {
+    checkFocus(e.target);
+    if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(focusRaf);
+    focusRaf = requestAnimationFrame(() => { focusRaf = 0; checkFocus(e.target); });
+  });
+  section.addEventListener("focusout", () => {
+    if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(focusRaf);
+    focusRaf = 0;
+    focused = false;
+    wake();
+  });
   let lastScroll = -1e9;
   addEventListener("scroll", () => { lastScroll = performance.now(); wake(); }, { passive: true });
 

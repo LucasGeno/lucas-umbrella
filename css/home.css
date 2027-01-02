@@ -91,17 +91,17 @@ main:focus { outline: 0; }
         weight can move without moving anything else ---- */
 .home-name {
   position: relative; z-index: 1;
-  height: 0.735em; margin-left: -0.055em;
+  min-height: 0.735em; height: auto; margin-left: -0.055em; margin-bottom: -0.065em;
   font: 760 var(--letter, 1em)/0.8 var(--plaque-font-wordmark);
   font-stretch: 125%;
   font-variation-settings: "opsz" 144;
   letter-spacing: -0.025em;
-  white-space: nowrap;
+  white-space: normal;
   color: var(--home-band);
   cursor: default; user-select: none; -webkit-user-select: none;
   touch-action: pan-y;
 }
-.home-name__word { display: inline-block; }
+.home-name__word { display: inline-block; white-space: nowrap; }
 .home-name__word + .home-name__word { margin-left: 0.17em; }
 .home-name i {
   display: inline-block; width: var(--slot);
