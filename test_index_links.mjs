@@ -40,7 +40,7 @@ const more = section(/<section class="more"[^>]*>([\s\S]*?)<\/section>/);
 const projects = [...more.matchAll(/<li data-picture="[^"]+">\s*<h3><a href="([^"]+)">[^<]+<\/a><\/h3>\s*<p>([\s\S]*?)<\/p>/g)];
 assert.deepEqual(projects.map((m) => [m[2].match(/<b>([^<]+)<\/b>/)[1], m[1]]), [
   ["NightFlow", "/tech/projects/nightflow"],
-  ["hereloop", "https://hereloop.lucasreed.me/"],
+  ["HereLoop", "/tech/projects/hereloop"],
   ["E. coli tracking", "/tech/projects/ect"],
 ]);
 assert.ok(hrefs(more).includes("/tech/projects"), "the list ends at the full portfolio");
