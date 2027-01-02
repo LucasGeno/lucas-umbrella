@@ -3,6 +3,8 @@
 // of its drawing, and is then grabbed, dragged, dropped or pushed there.
 // The pictures stay decoration: the page is whole without any of this.
 const SLACK = { mouse: 5, touch: 9 }; // px a hand may shake before a push becomes a drag
+const HOLD = 260;                     // ms press-and-hold on touch to grab even straight-down pulls
+
 const FRESH = 90;                     // ms of movement that count as the speed of a throw
 
 /** How fast the hand moved just before `now`, in units a second. A hand that
@@ -29,6 +31,7 @@ export function hand(el, toy, { at, still, wake }) {
   /** Every way a hold can end comes here. Only a hand that lets go throws. */
   const drop = (speed = { x: 0, y: 0 }) => {
     if (!held) return;
+    clearTimeout(held.timer);
     const { dragging, id } = held;
     held = null;
     wear("");
@@ -40,7 +43,17 @@ export function hand(el, toy, { at, still, wake }) {
     if (held || !e.isPrimary || e.button) return;
     const part = under(e);
     if (!part) return;
-    held = { id: e.pointerId, part, from: at(e), x: e.clientX, y: e.clientY, trail: [], dragging: false };
+    const from = at(e);
+    const item = { id: e.pointerId, part, from, x: e.clientX, y: e.clientY, trail: [], dragging: false, timer: 0 };
+    if (e.pointerType !== "mouse") {
+      item.timer = setTimeout(() => {
+        if (held !== item || item.dragging) return;
+        item.dragging = true;
+        toy.grab(item.part, item.from);
+        wake();
+      }, HOLD);
+    }
+    held = item;
     el.setPointerCapture?.(e.pointerId); // so letting go outside the window is heard too
     wear("is-held");
   });
@@ -58,7 +71,8 @@ export function hand(el, toy, { at, still, wake }) {
     if (!held.dragging) {
       const dx = Math.abs(e.clientX - held.x), dy = Math.abs(e.clientY - held.y), mouse = e.pointerType === "mouse";
       if (Math.hypot(dx, dy) < (mouse ? SLACK.mouse : SLACK.touch)) return;
-      if (!mouse && dy >= dx) return; // a finger that goes up or down is scrolling
+      clearTimeout(held.timer);
+      if (!mouse && dy > dx * 1.45) return; // a finger that goes mostly up or down is scrolling
       held.dragging = true;
       toy.grab(held.part, p);
     }

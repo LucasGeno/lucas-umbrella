@@ -177,6 +177,13 @@ for (const [width, height] of [[1200, 630], [390, 600], [320, 560]]) { // where 
   pass(500);
   p.fire("focusout");
   assert.ok(pass(1000) >= 12, "and hides when the focus moves on");
+  // Delayed :focus-visible resolution on first Tab (resolved on the next frame).
+  let visible = false;
+  p.fire("focusin", { target: { matches: (s) => s === ":focus-visible" && visible } });
+  visible = true;
+  assert.ok(pass(1000) >= 12, "the lynx reveals even when :focus-visible settles one frame later");
+  p.fire("focusout");
+  pass(1000);
 }
 { // touch
   const p = page({ hover: false });

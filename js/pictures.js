@@ -88,10 +88,15 @@ function grape(g, x, y, r, lit) {
 // The bunch at rest: the peg it hangs from, two joints of the stem, the leaf's tip, and
 // then the grapes, row by row, as [x, y, radius]. No two hang quite alike.
 const ROWS = [[5, 30], [6, 43], [5, 56], [4, 69], [3, 82], [1, 95]];
+const ROW_RANGES = [];
 export const BUNCH = [[55, 2], [50, 12], [52, 24], [84, 10]];
-for (const [n, y] of ROWS) for (let i = 0; i < n; i++) {
-  const seed = BUNCH.length, off = (k) => Math.sin(seed * k);
-  BUNCH.push([50 + (i - (n - 1) / 2) * 15.4 + 0.9 * off(12.9), y + 1.1 * off(78.2), 8.3 + 0.35 * off(37.7)]);
+for (const [n, y] of ROWS) {
+  const start = BUNCH.length;
+  for (let i = 0; i < n; i++) {
+    const seed = BUNCH.length, off = (k) => Math.sin(seed * k);
+    BUNCH.push([50 + (i - (n - 1) / 2) * 15.4 + 0.9 * off(12.9), y + 1.1 * off(78.2), 8.3 + 0.35 * off(37.7)]);
+  }
+  ROW_RANGES.push([start, start + n, y]);
 }
 const LEAF = [53, 15]; // where it grows from the stem
 
@@ -126,6 +131,45 @@ export const pictures = {
     erase(g, () => line(g, 1.8, [LEAF, [84, 10]]));
     g.restore();
     const y0 = view ? view.y : -1e9, y1 = view ? view.y + view.h : 1e9;
+    // Inner rachis spine and short pedicels behind intact grapes, so plucking reveals the stem instead of floating berries.
+    let lastRow = -1;
+    for (let r = ROW_RANGES.length - 1; r >= 0; r--) {
+      const [start, endIdx] = ROW_RANGES[r];
+      for (let i = start; i < endIdx; i++) if (!at[i].free && !at[i].gone) { lastRow = r; break; }
+      if (lastRow >= 0) break;
+    }
+    if (lastRow >= 0) {
+      const spine = [[end.x, end.y]];
+      const anchors = [];
+      for (let r = 0; r <= lastRow; r++) {
+        const [start, endIdx, ry] = ROW_RANGES[r];
+        const attached = [];
+        for (let i = start; i < endIdx; i++) if (!at[i].free && !at[i].gone) attached.push(at[i]);
+        const mid = at[Math.floor((start + endIdx - 1) / 2)];
+        let ax = 50, ay = ry;
+        if (mid && !mid.free && !mid.gone) { ax = mid.x; ay = mid.y; }
+        else if (attached.length) {
+          ax = attached.reduce((s, n) => s + n.x, 0) / attached.length;
+          ay = attached.reduce((s, n) => s + n.y, 0) / attached.length;
+        }
+        anchors.push([ax, ay, attached]);
+        spine.push([ax, ay]);
+      }
+      ink(g, lit ? 0.5 : 0.7);
+      line(g, 2.2, spine);
+      ink(g, lit ? 0.4 : 0.58);
+      for (let r = 0; r < anchors.length; r++) {
+        const [ax, ay, attached] = anchors[r];
+        const [px, py] = spine[r];
+        const bx = (px + ax) * 0.5, by = (py + ay) * 0.5;
+        if (Math.max(by, ay) + 12 < y0 || Math.min(by, ay) - 12 > y1) continue;
+        for (const n of attached) {
+          if (Math.hypot(n.x - bx, n.y - by) < 1) continue;
+          if (Math.max(n.y, by) + 2 < y0 || Math.min(n.y, by) - 2 > y1) continue;
+          line(g, 1.4, [[bx, by], [n.x, n.y]]);
+        }
+      }
+    }
     // Attached grapes first, then any plucked/falling grape in front so it separates cleanly.
     for (const detached of [false, true]) {
       for (let i = 4; i < at.length; i++) {

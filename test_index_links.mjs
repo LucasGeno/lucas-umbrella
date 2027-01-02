@@ -71,7 +71,7 @@ assert.doesNotMatch(html, /aslocals/i, "AsLocals is not public yet");
 
 // The cover and the footer.
 assert.ok(hrefs(bands[3]).includes("mailto:hi@lucasreed.me") && hrefs(bands[3]).includes("/tech/about"));
-assert.deepEqual(hrefs(section(/<footer[^>]*>([\s\S]*?)<\/footer>/)), ["/tech/projects", "/tech/writing", "/tech/about", "/tech/now", "/tech/feed.xml"]);
+assert.deepEqual(hrefs(section(/<footer[^>]*>([\s\S]*?)<\/footer>/)), ["/tech/projects", "/tech/writing", "/tech/about", "/tech/now", "/tech/feed.xml", "/login?next=/"]);
 assert.doesNotMatch(html, /\u2014/, "no em-dashes");
 
 // The name is the first thing in the page, whatever the layout puts above it.

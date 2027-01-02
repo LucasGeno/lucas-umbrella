@@ -19,8 +19,8 @@ quiet.
 
 Light, then dark. Dark is a blue paper with pale ink, not grey and not inverted.
 
-- Paper `--plaque-paper`: `#f4f5f7`, `#0f1a5e`
-- Second paper `--plaque-paper-2`: `#e6e8ed`, `#17236e`, for hover and one quiet
+- Paper `--plaque-paper`: `#f4f5f7`, `#0a1244`
+- Second paper `--plaque-paper-2`: `#e6e8ed`, `#121c58`, for hover and one quiet
   field (the writing on the landing page)
 - Text `--plaque-ink`: `#0b0d14`, `#f1f3fb`
 - Running text `--plaque-ink-2`: `#2b2e38`, `#d5daf2`
@@ -28,12 +28,12 @@ Light, then dark. Dark is a blue paper with pale ink, not grey and not inverted.
 - Rules `--plaque-line`: `#b9bfd6`, `#5a69bd`
 - The blue `--home-blue`: `#1f37b4`, `#c6d0ff`, for dots, link underlines, hover
   and focus on paper
-- The band `--home-band`: `#1f37b4`, `#4460e8`, for blue fields and the wordmark
+- The band `--home-band`: `#1f37b4`, `#3d58de`, for blue fields and the wordmark
 - Ink on the band `--home-band-ink`: `#f4f5f7`, `#f1f3fb`, for text, links and dots
 
 No second accent, and no colour per project. The dark band sits in a narrow
 window: 3:1 or more on the paper, because the wordmark has its colour, and 4.5:1
-or more under its text. `#4460e8` measures 3.07 and 4.64; `test_behaviour.mjs`
+or more under its text. `#3d58de` measures 3.08 and 5.19; `test_behaviour.mjs`
 checks both. The `--plaque-*` names stay because the shared identity chip reads
 them.
 
