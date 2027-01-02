@@ -1,0 +1,27 @@
+/* PROTOTYPE: the three new pictures' places, and any picture on the left in the middle band. */
+.band:is(.band--nightflow, .band--basket, .band--press) { min-height: max(520px, 41cqi); }
+.band--nightflow .art { width: 56cqi; right: -6cqi; bottom: -4cqi; }
+.band--basket .art { width: 46cqi; right: 0; bottom: -4cqi; }
+.band--press .art { width: 48cqi; right: -1cqi; bottom: -5cqi; }
+.band.is-left .art { right: auto; left: -3.4cqi; }
+.band.is-left .say { margin-left: 50cqi; }
+:is(.band--nightflow, .band--basket, .band--press) .say { text-shadow: 3px 0 0 var(--field), -3px 0 0 var(--field), 0 3px 0 var(--field), 0 -3px 0 var(--field), 2px 2px 0 var(--field), -2px 2px 0 var(--field), 2px -2px 0 var(--field), -2px -2px 0 var(--field); }
+@media (max-width: 760px) {
+  .band.band.is-left .say { margin-left: 0; }
+  .band.band:is(.band--nightflow, .band--basket, .band--press) { padding-bottom: 72cqi; }
+  .band.band:is(.band--nightflow, .band--basket, .band--press) .art { width: 84cqi; left: auto; right: -6cqi; bottom: -10cqi; }
+}
+.proto-bar { position: fixed; z-index: 9; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; background: #0b0d14; font: 500 15px/1 var(--plaque-font-body); white-space: nowrap; }
+.proto-bar a { padding: 14px 16px; color: #f1f3fb; text-decoration: none; }
+.proto-bar a[aria-current] { background: #f1f3fb; color: #0b0d14; }
+@media (max-width: 600px) { .proto-bar { font-size: 13px; } .proto-bar a { padding: 13px 10px; } }
+
+/* nightflow: the rail lies on the band's lower edge, and three windows fit beside the words. */
+.band--nightflow .art { right: -2cqi; bottom: -4.6cqi; }
+@media (max-width: 760px) { .band.band.band--nightflow .art { width: 96cqi; right: -3cqi; bottom: -7.6cqi; } }
+
+/* press: right under the wordmark, whose line box would keep the paper's top corner from a hand. */
+.band--press .art { z-index: 1; }
+
+/* basket: the same, for its handle and the bottle. */
+.band--basket .art { z-index: 1; }

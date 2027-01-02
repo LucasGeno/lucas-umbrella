@@ -4,7 +4,7 @@ import { pictures } from "./pictures.js";
 export const ROW = 0.866;       // rows are this much of the pitch apart
 const EDGE = 4;                 // room for the art that reaches past its 100 x 100 box
 const SIDE = 324, SCALE = SIDE / (100 + 2 * EDGE);
-const WIDEST = 1 / 3;           // the most room a drawing asks for beside its box, in parts of it
+const WIDEST = 1;           // the most room a drawing asks for beside its box, in parts of it
 const BATCH = 240;              // many short paths fill far faster than one long one
 let sheet = null; // the drawing, small, before it is dots
 const paper = () => {
@@ -42,7 +42,7 @@ export function radii(name, lit, pose, room = 0) {
   sheet.translate(left, 0);
   sheet.scale(SCALE, SCALE);
   sheet.translate(EDGE, EDGE);
-  pictures[name](sheet, lit, pose);
+  pictures[name](sheet, lit, typeof pose === "object" ? pose : pictures[name].rest);
   sheet.restore();
   const px = sheet.getImageData(0, 0, wide, SIDE).data;
   return (x, y) => sizeOf(px[(Math.floor(y * SIDE) * wide + left + Math.floor(x * SIDE)) * 4 + 3] / 255);

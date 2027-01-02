@@ -6,6 +6,7 @@ import { canPrint, dented, makeScreen, radii } from "./print.js";
 import { hand } from "./play.js";
 import { makeSheet } from "./sheet.js";
 import { toys } from "./toys.js";
+import "../proto/register.js"; // PROTOTYPE: adds the new pictures and their toys
 
 // Some privacy modes falsify what a canvas holds. The page is then as it is without
 // this file: no pictures, rather than slabs of noise.
@@ -70,12 +71,13 @@ const feel = (area, canvas, dent, draw, busy = () => false) => {
 const PRINT = 1000 / 24;       // ms from one print of a band to the next, at least
 const ACROSS = 84;             // dots across a picture
 const ROLL = 0.2;              // how far the bicycle rolls with the scroll, in parts of its width
-const ROOM = { farmcore: 28 / ACROSS }; // for grapes that swing out to the left, as css/landing.css has it
+const ROOM = { farmcore: 28 / ACROSS, nightflow: toys.nightflow.room, basket: toys.basket.room, press: toys.press.room }; // for grapes that swing out to the left, as css/landing.css has it
 const bands = [...document.querySelectorAll(".art")].map((el) => {
   const canvas = document.createElement("canvas");
   el.append(canvas);
   const name = el.dataset.picture, band = el.closest(".band"), toy = toys[name]();
   const art = { el, canvas, band, name, toy, room: ROOM[name] ?? 0, seen: false, key: "", dent: newDent() };
+  if (art.room) { canvas.style.left = `${-100 * art.room}%`; canvas.style.width = `${100 * (1 + art.room)}%`; }
   // No dent while something is held, rides by, or would be hidden just when a click switches it.
   const busy = () => art.hand.held || art.hand.pressing || toy.away;
   art.hand = hand(el, toy, {
@@ -118,7 +120,8 @@ const scrolled = ({ name, top, height }) => {
   const reach = (from, to) => (done ? 1 : clamp((view * from - y) / (view * (from - to))));
   return {
     grown: top < view ? 1 : reach(0.98, 0.54), // in the first window it is there from the start
-    t: name === "aslocals" ? reach(0.8, 0.12)  // the door opens
+    t: toys[name].t ? toys[name].t({ done, y, view, height, reach, clamp }) // PROTOTYPE: a new toy says so itself
+      : name === "aslocals" ? reach(0.8, 0.12)  // the door opens
       : name === "importer" ? ((done ? 0.5 : clamp((view - y) / (view + height))) - 0.5) * ROLL : 0, // the bicycle rolls by
   };
 };
