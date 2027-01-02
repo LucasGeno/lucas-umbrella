@@ -95,7 +95,7 @@ const bands = [...document.querySelectorAll(".art")].map((el) => {
  *  left its canvas empty, so that it must be printed even out of sight. */
 const measure = (art) => {
   const box = art.band.getBoundingClientRect();
-  art.top = box.top + scrollY; art.height = box.height; art.key = ""; art.upper = false; art.clipped = false;
+  art.top = box.top + scrollY; art.height = box.height; art.key = ""; art.upper = false; art.clipped = false; art.bikeFull = false;
   art.size = art.el.clientWidth; art.offset = art.el.offsetTop; art.left = art.el.offsetLeft;
   if (art.room) { // the canvas is wider than its box, towards the middle of the band
     art.after = art.left + art.size / 2 < box.width / 2;
@@ -169,18 +169,24 @@ function show(art, hidden = false) {
   // While the basket stands still and parts stay above its front, only the upper box can change.
   const upperNow = grown === 1 && !dentNow && !!toy.upper?.(pose);
   const useUpper = !hidden && art.upper && upperNow && !uncovered;
-  let clip = null, uy0 = 0, uy1 = 186;
+  // Once the full bicycle is printed, only its wheel band (sheet y = 144..268) changes as spokes turn.
+  const bikeWheelsOnly = name === "importer" && grown === 1 && !dentNow && !hidden && art.bikeFull && !uncovered;
+  let clip = null, uy0 = 0, uy1 = 186, by0 = 144, by1 = 268;
   if (useUpper) {
     uy0 = Math.min(186, vy0); uy1 = Math.min(186, vy1);
     clip = uy1 > uy0 ? { x: map.leftPx, y: uy0, w: SIDE, h: uy1 - uy0 } : { x: map.leftPx, y: 0, w: SIDE, h: 1 };
+  } else if (bikeWheelsOnly) {
+    by0 = Math.max(144, vy0); by1 = Math.min(268, vy1);
+    clip = by1 > by0 ? { x: 0, y: by0, w: map.widePx, h: by1 - by0 } : { x: 0, y: 144, w: map.widePx, h: 1 };
   } else if (!hidden && !dentNow && (vy0 > 0 || vy1 < SIDE)) {
     clip = { x: 0, y: vy0, w: map.widePx, h: vy1 - vy0 };
   }
   art.upper = useUpper || (upperNow && (!clip || (vy0 <= 0 && vy1 >= SIDE)));
-  art.clipped = useUpper ? (uy0 > 0 || uy1 < 186) : !!clip;
+  art.clipped = useUpper ? (uy0 > 0 || uy1 < 186) : bikeWheelsOnly ? (by0 > 144 || by1 < 268) : !!clip;
+  if (name === "importer" && grown === 1 && !dentNow && !art.clipped) art.bikeFull = true;
   if (art.clipped) {
-    art.visY0 = useUpper ? uy0 : vy0;
-    art.visY1 = useUpper ? (uy1 < 186 ? uy1 : SIDE) : vy1;
+    art.visY0 = useUpper ? uy0 : bikeWheelsOnly ? (by0 > 144 ? by0 : 0) : vy0;
+    art.visY1 = useUpper ? (uy1 < 186 ? uy1 : SIDE) : bikeWheelsOnly ? (by1 < 268 ? by1 : SIDE) : vy1;
   }
 
   const { px } = inkOf(name, isLit(art.el), pose, room, art.after, clip);

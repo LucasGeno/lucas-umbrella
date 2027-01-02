@@ -90,10 +90,9 @@ before = printed();
 const bikeAtStart = bands[bike].style.transform;
 for (scrollY = 0; scrollY < 1500; scrollY += 30) { fire("scroll"); play(32); }
 play(200);
-assert.ok(allNew(before, [canvases[basket]]), "scrolling fills the basket");
+assert.ok(allNew(before, [canvases[basket], canvases[bike]]), "scrolling fills the basket and turns the bicycle wheels");
 assert.notEqual(bands[bike].style.transform, bikeAtStart, "scrolling rolls the bicycle");
 assert.equal(canvases[grapes].count.dots, before[grapes], "scrolling does not reprint the grapes");
-assert.equal(canvases[bike].count.dots, before[bike], "scrolling does not reprint the bicycle");
 
 // A picture can be played with. Once all is at rest
 // nothing is printed any more.

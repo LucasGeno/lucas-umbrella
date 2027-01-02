@@ -23,12 +23,13 @@ const RUB = 5;                     // links lose speed along themselves, so jost
 const HOME = 21, AIR = 1.3;        // what brings the bunch back, and what stops it
 const ROOM = 14.6, ROOM2 = ROOM * ROOM, PRESS = 1500;   // grapes nearer than this press each other away
 const GRIP = 1500, FASTEST = 420;
+const PLUCK = 26, FALL = 340;      // pull further than PLUCK from home to pluck a grape; gravity when dropped
 const SEEN = 0.2;                  // moving less than this changes no dot one could see
 const LEAF = 3, FIRST = 4;         // the leaf's tip, and the first grape, in BUNCH
 
 export function makeGrapes() {
   const rest = BUNCH.map(([x, y]) => ({ x, y }));
-  const nodes = rest.map(({ x, y }) => ({ x, y, vx: 0, vy: 0 }));
+  const nodes = rest.map(({ x, y }) => ({ x, y, vx: 0, vy: 0, free: false, gone: false }));
   const pairs = [];
   for (let a = 0; a < rest.length; a++) for (let b = a + 1; b < rest.length; b++) {
     const long = Math.hypot(rest[a].x - rest[b].x, rest[a].y - rest[b].y);
@@ -37,9 +38,12 @@ export function makeGrapes() {
     else if (a >= FIRST) pairs.push(long < REACH ? { a, b, long, k: NET } : { a, b, long: ROOM, k: 0 });
   }
   let held = null, awake = false, free = 0, stamp = 0;
-  let shown = rest; // how it hung when `stamp` last changed
+  let shown = nodes.map(({ x, y, free: f, gone }) => ({ x, y, free: f, gone })); // how it hung when `stamp` last changed
   const kick = (from, how) => {
-    for (let i = 1; i < nodes.length; i++) how(nodes[i], i, Math.exp(-((rest[i].x - from.x) ** 2 + (rest[i].y - from.y) ** 2) / 700));
+    for (let i = 1; i < nodes.length; i++) {
+      if (nodes[i].free || nodes[i].gone) continue;
+      how(nodes[i], i, Math.exp(-((rest[i].x - from.x) ** 2 + (rest[i].y - from.y) ** 2) / 700));
+    }
     free = 0; awake = true;
   };
 
@@ -50,7 +54,9 @@ export function makeGrapes() {
     const firm = clamp((7 - free) / 3, 0, 1);
     for (let i = 0; i < pairs.length; i++) {
       const pair = pairs[i], a = pair.a, k = pair.k, long = pair.long;
-      const p = nodes[a], q = nodes[pair.b], dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy;
+      const p = nodes[a], q = nodes[pair.b];
+      if (p.free || p.gone || q.free || q.gone) continue;
+      const dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy;
       if (!k && d2 >= ROOM2) continue;
       const far = Math.sqrt(d2) || 0.01;
       const ux = dx / far, uy = dy / far, close = Math.min(ROOM, long);
@@ -62,7 +68,26 @@ export function makeGrapes() {
     let most = 0;
     nodes[0].x = rest[0].x; nodes[0].y = rest[0].y; nodes[0].vx = 0; nodes[0].vy = 0; // the peg
     for (let i = 1; i < nodes.length; i++) {
-      const n = nodes[i], home = rest[i], back = i === LEAF ? 3 * HOME : HOME;
+      const n = nodes[i];
+      if (n.gone) continue;
+      if (n.free) {
+        if (held && held.i === i) {
+          n.vx += h * (GRIP * (held.x - n.x) - 60 * n.vx);
+          n.vy += h * (GRIP * (held.y - n.y) - 60 * n.vy);
+        } else {
+          n.vy += h * FALL;
+          n.vx *= Math.exp(-0.4 * h);
+        }
+        const v = Math.sqrt(n.vx * n.vx + n.vy * n.vy), slow = v > FASTEST ? FASTEST / v : 1;
+        n.x += (n.vx *= slow) * h; n.y += (n.vy *= slow) * h;
+        if ((!held || held.i !== i) && (n.y > 118 || n.x < -50 || n.x > 150)) {
+          n.gone = true; n.free = false; n.vx = n.vy = 0;
+        } else {
+          most = 99;
+        }
+        continue;
+      }
+      const home = rest[i], back = i === LEAF ? 3 * HOME : HOME;
       n.vx += h * (back * (home.x - n.x) - AIR * n.vx);
       n.vy += h * (back * (home.y - n.y) - AIR * n.vy);
       if (held && held.i === i) {
@@ -82,23 +107,57 @@ export function makeGrapes() {
     get awake() { return awake; },
     /** The grape or leaf under a point. Grapes lie over the leaf, lower ones over higher. */
     hit(p, soft = 0) {
-      for (let i = nodes.length - 1; i >= FIRST; i--) if (Math.hypot(nodes[i].x - p.x, nodes[i].y - p.y) < BUNCH[i][2] + 0.8 + 3 * soft) return { i };
+      for (let i = nodes.length - 1; i >= FIRST; i--) {
+        if (nodes[i].gone || nodes[i].free) continue;
+        if (Math.hypot(nodes[i].x - p.x, nodes[i].y - p.y) < BUNCH[i][2] + 0.8 + 3 * soft) return { i };
+      }
       const tip = nodes[LEAF], base = nodes[1], s = clamp(((p.x - base.x) * (tip.x - base.x) + (p.y - base.y) * (tip.y - base.y)) / ((tip.x - base.x) ** 2 + (tip.y - base.y) ** 2), 0, 1);
       return s > 0.15 && Math.hypot(base.x + s * (tip.x - base.x) - p.x, base.y + s * (tip.y - base.y) - p.y) < 4 + 8 * s ? { i: LEAF } : null;
     },
     grab({ i }, p) {
+      if (nodes[i].gone || nodes[i].free) return;
       held = { i, dx: nodes[i].x - p.x, dy: nodes[i].y - p.y, x: nodes[i].x, y: nodes[i].y };
       awake = true;
     },
-    /** The stem gives less the further you pull, so nothing tears. */
+    /** Pull gently to swing the bunch; pull a grape further than PLUCK to detach it from the stem. */
     drag(p) {
       if (!held) return;
-      const home = rest[held.i], x = p.x + held.dx - home.x, y = p.y + held.dy - home.y;
-      const far = Math.hypot(x, y) || 1, give = (held.i === LEAF ? 18 : 46) * Math.tanh(far / 60) / far;
+      const n = nodes[held.i], home = rest[held.i];
+      const tx = p.x + held.dx, ty = p.y + held.dy;
+      if (held.i >= FIRST && !n.free) {
+        const x = tx - home.x, y = ty - home.y, far = Math.hypot(x, y) || 1;
+        if (far > PLUCK) {
+          n.free = true;
+          // Small opposite recoil on nearby attached grapes when one pops off.
+          const ux = x / far, uy = y / far;
+          kick(home, (q, _j, near) => { q.vx -= near * 32 * ux; q.vy -= near * 32 * uy; });
+        } else {
+          const give = 46 * Math.tanh(far / 60) / far;
+          held.x = home.x + x * give;
+          held.y = Math.max(12, home.y + y * give);
+          return;
+        }
+      }
+      if (n.free) {
+        held.x = clamp(tx, -40, 140);
+        held.y = clamp(ty, -2, 108);
+        return;
+      }
+      const x = tx - home.x, y = ty - home.y, far = Math.hypot(x, y) || 1;
+      const give = 18 * Math.tanh(far / 60) / far;
       held.x = home.x + x * give;
       held.y = Math.max(12, home.y + y * give);
     },
-    drop() { held = null; },
+    drop(speed = { x: 0, y: 0 }) {
+      if (!held) return;
+      const n = nodes[held.i];
+      held = null;
+      if (n.free) {
+        n.vx = clamp(speed.x || 0, -360, 360);
+        n.vy = clamp(speed.y || 0, -360, 360);
+        awake = true;
+      }
+    },
     push(_part, p) {
       const side = p.x > 50 ? -1 : 1; // away from where it was hit
       kick(p, (n, _i, near) => {
@@ -110,16 +169,19 @@ export function makeGrapes() {
     stir(p) { kick(p, (n, _i, near) => { n.vx += (p.x > 50 ? -26 : 26) * near; }); },
     step(dt) {
       if (awake) tick(dt);
-      if (nodes.some((n, i) => Math.hypot(n.x - shown[i].x, n.y - shown[i].y) > SEEN)) {
-        shown = nodes.map(({ x, y }) => ({ x, y }));
+      if (nodes.some((n, i) => n.gone !== shown[i].gone || n.free !== shown[i].free || (!n.gone && Math.hypot(n.x - shown[i].x, n.y - shown[i].y) > SEEN))) {
+        shown = nodes.map(({ x, y, free: f, gone }) => ({ x, y, free: f, gone }));
         stamp++;
       }
       return awake;
     },
     settle() {
       if (awake) stamp++;
-      shown = rest;
-      nodes.forEach((n, i) => Object.assign(n, rest[i], { vx: 0, vy: 0 }));
+      nodes.forEach((n, i) => {
+        if (n.free || n.gone) { n.gone = true; n.free = false; n.vx = n.vy = 0; }
+        else Object.assign(n, rest[i], { vx: 0, vy: 0 });
+      });
+      shown = nodes.map(({ x, y, free: f, gone }) => ({ x, y, free: f, gone }));
       held = null; free = 0; awake = false;
     },
     pose: () => nodes,
@@ -228,12 +290,12 @@ export function makeBicycle() {
       const way = toy.left + 1 + x + base;
       return way - toy.lap * Math.floor(way / toy.lap) - toy.left - 1;
     },
-    pose: () => wheels.map((w) => ({
-      turn: w.turn,
+    pose: (base) => wheels.map((w) => ({
+      turn: w.turn + base / ROUND,
       // Prints come 24 a second: faster than this, spokes would seem to turn back.
       blur: clamp((Math.abs(w.spin + (goal || x ? v / ROUND : 0)) - 4) / 3, 0, 1),
     })),
-    key: () => toy.pose().map((w) => `${w.turn.toFixed(2)} ${w.blur.toFixed(1)}`).join(),
+    key: (base) => toy.pose(base).map((w) => `${w.turn.toFixed(2)} ${w.blur.toFixed(1)}`).join(),
   };
   return toy;
 }

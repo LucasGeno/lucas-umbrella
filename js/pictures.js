@@ -113,8 +113,9 @@ export const pictures = {
     const [peg, bend, end, tip] = at;
     ink(g, 1);
     g.lineCap = g.lineJoin = "round";
-    // The stem ends inside the middle grape of the top row, so it follows the bunch.
-    line(g, 3.4, [at[6], end, bend, peg].map(({ x, y }) => [x, y]));
+    // The stem ends inside the middle grape of the top row while it is still attached.
+    const stem = at[6] && !at[6].free && !at[6].gone ? [at[6], end, bend, peg] : [end, bend, peg];
+    line(g, 3.4, stem.map(({ x, y }) => [x, y]));
     g.save();
     // The leaf keeps its place on the stem and turns to where its tip is.
     g.translate(LEAF[0] + bend.x - BUNCH[1][0], LEAF[1] + bend.y - BUNCH[1][1]);
@@ -125,10 +126,15 @@ export const pictures = {
     erase(g, () => line(g, 1.8, [LEAF, [84, 10]]));
     g.restore();
     const y0 = view ? view.y : -1e9, y1 = view ? view.y + view.h : 1e9;
-    for (let i = 4; i < at.length; i++) {
-      const r = BUNCH[i][2], gy = at[i].y;
-      if (gy + r + 1.5 < y0 || gy - r - 1.5 > y1) continue;
-      grape(g, at[i].x, gy, r, lit);
+    // Attached grapes first, then any plucked/falling grape in front so it separates cleanly.
+    for (const detached of [false, true]) {
+      for (let i = 4; i < at.length; i++) {
+        const n = at[i];
+        if (n.gone || Boolean(n.free) !== detached) continue;
+        const r = BUNCH[i][2], gy = n.y;
+        if (gy + r + 1.5 < y0 || gy - r - 1.5 > y1) continue;
+        grape(g, n.x, gy, r, lit);
+      }
     }
   },
 
