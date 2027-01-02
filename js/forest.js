@@ -9,7 +9,7 @@
 import { makeScreen, ROW } from "./print.js";
 import { clamp, COVER, drawBack, drawBody, drawClearing, drawEyes, drawHead, drawNear, drawRidge, drawWood, ease, MARGIN, random } from "./wood.js";
 
-const FINE = 3;                 // samples from one dot to the next
+const FINE = 2;                 // samples from one dot to the next
 const OPEN = 1.1, SHUT = 1.5;   // s to show itself, and to melt back
 const SOFT = 0.4;               // the part of that time one dot takes
 const EYES = { x: 9 / 113, y: 77.4 / 113, apart: 16.8 / 113 }; // where they are on the lynx, in parts of its size
@@ -101,14 +101,17 @@ export function makeForest(section, { lit, still, pace }) {
     };
     const eyeX = cat.x + size * EYES.x, eyeY = cat.y - size * EYES.y;
     const eyes = patch(eyeX, eyeY, size * 0.2, size * 0.09);
-    const layers = [], steps = DEPTHS.map(({ draw }, i) => () => {
-      const [ink, hides] = [next, cover].map((how) => {
-        wipe(sheet); draw(place(sheet), how);
-        if (i === WOOD && how === next) eyes.keep(sheet);
-        return take(empty(), sheet);
-      });
-      layers[i] = { ink, hides };
-    });
+    const layers = DEPTHS.map(() => ({})), steps = DEPTHS.flatMap(({ draw }, i) => [
+      () => {
+        wipe(sheet); draw(place(sheet), next);
+        if (i === WOOD) eyes.keep(sheet);
+        layers[i].ink = take(empty(), sheet);
+      },
+      () => {
+        wipe(sheet); draw(place(sheet), cover);
+        layers[i].hides = take(empty(), sheet);
+      },
+    ]);
     return [...steps, () => {
       // ---- the dots ----
       const screen = makeScreen(canvas, w, h, Math.min(top(0), top(w)) - 12, pitch), { xs, ys } = screen, rnd = random(8);
@@ -242,7 +245,8 @@ export function makeForest(section, { lit, still, pace }) {
   section.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" && scene) { tapped = close(place(e), 1); wake(); } }, { passive: true });
   section.addEventListener("focusin", (e) => { focused = e.target.matches(":focus-visible"); wake(); });
   section.addEventListener("focusout", () => { focused = false; wake(); });
-  addEventListener("scroll", () => { wake(); }, { passive: true });
+  let lastScroll = -1e9;
+  addEventListener("scroll", () => { lastScroll = performance.now(); wake(); }, { passive: true });
 
   /** Print it all again: the size, the colours or the wish for less motion changed. */
   const refresh = (calmly) => {
@@ -251,6 +255,8 @@ export function makeForest(section, { lit, still, pace }) {
     if (!steps.length) return nod(); // which only stops it
     const go = () => {
       if (mine !== turn) return; // it changed again meanwhile
+      // Wait for scrolling to pause before running a heavy depth step so scroll frames stay smooth.
+      if (calmly === true && performance.now() - lastScroll < 120) return setTimeout(go, 100);
       steps.shift()();
       if (steps.length) return calmly === true ? setTimeout(go) : go();
       if (still.matches) { shown = 1; look = blink = slide = stand = 0; }

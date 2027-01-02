@@ -84,15 +84,19 @@ root.dataset.theme = "dark";
 fire("recolour");
 assert.ok(allNew(before), "a change of theme prints them all again");
 
+const grapes = bands.findIndex((b) => b.dataset.picture === "farmcore"), basket = bands.findIndex((b) => b.dataset.picture === "basket");
+const bike = bands.findIndex((b) => b.dataset.picture === "importer");
 before = printed();
+const bikeAtStart = bands[bike].style.transform;
 for (scrollY = 0; scrollY < 1500; scrollY += 30) { fire("scroll"); play(32); }
 play(200);
-assert.ok(allNew(before, canvases.slice(0, 3)), "scrolling moves the bands");
+assert.ok(allNew(before, [canvases[basket]]), "scrolling fills the basket");
+assert.notEqual(bands[bike].style.transform, bikeAtStart, "scrolling rolls the bicycle");
+assert.equal(canvases[grapes].count.dots, before[grapes], "scrolling does not reprint the grapes");
+assert.equal(canvases[bike].count.dots, before[bike], "scrolling does not reprint the bicycle");
 
 // A picture can be played with. Once all is at rest
 // nothing is printed any more.
-const grapes = bands.findIndex((b) => b.dataset.picture === "farmcore"), basket = bands.findIndex((b) => b.dataset.picture === "basket");
-const bike = bands.findIndex((b) => b.dataset.picture === "importer");
 const touch = (i, type, x, y, pointerType = "touch", buttons = 1) => { const box = bands[i].closest(".band").getBoundingClientRect(), unit = bands[i].clientWidth / 108; for (const f of [...(bands[i].own[type] ?? []), ...(bands[i].closest(".band").own[type] ?? [])]) f({ pointerId: 1, pointerType, isPrimary: true, button: 0, buttons, timeStamp: clock, clientX: (x + 4) * unit, clientY: box.top + (y + 4) * unit }); };
 assert.ok(bands.every((_, i) => !canvases[i].count.circles), "no band draws circles: thousands at every print are too slow");
 play(12000);

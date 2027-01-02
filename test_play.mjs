@@ -35,7 +35,7 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
   const any = (n) => (seed = (seed * 16807) % 2147483647) % n;
   for (let turn = 0; turn < 25; turn++) {
     g.grab({ i: 3 + any(BUNCH.length - 3) }, { x: 50, y: 50 });
-    for (let k = 0; k < 12; k++) { g.drag({ x: any(4000) - 2000, y: any(4000) - 2000 }); g.scroll(any(9000) - 4500); g.step(any(5) ? 0.016 : 30); }
+    for (let k = 0; k < 12; k++) { g.drag({ x: any(4000) - 2000, y: any(4000) - 2000 }); g.step(any(5) ? 0.016 : 30); }
     assert.ok(away(g) < 120, "no grape flies off");
     assert.ok(g.nodes.every((n) => Math.hypot(n.vx, n.vy) < 421), "nor moves faster than the eye can follow");
     g.drop();
@@ -56,8 +56,7 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
   run(g, 5);
   assert.equal(g.key(1), held, "held still, it has nothing new to print");
   g.settle();
-  const lean = (px) => { g.scroll(px); run(g, 0.2); const x = g.nodes[low].x - BUNCH[low][0]; g.settle(); return x; };
-  assert.ok(lean(120) > 2 * lean(40) && lean(40) > 0 && lean(-40) < 0, "faster scrolling swings it further, up and down differ");
+  assert.equal(g.scroll, undefined, "scrolling leaves the grapes still");
 }
 
 // The same push looks the same on every screen, and a tab that slept goes on where it was.
@@ -194,9 +193,12 @@ const away = (toy) => Math.max(...toy.nodes.map((n, i) => Math.hypot(n.x - BUNCH
   t.settle();
   const rest = t.pose(1);
   assert.ok(t.upper(rest), "rest fits above or behind the basket front");
+  assert.ok(t.upper({ ...rest, parts: [{ x: 29, y: 44, a: 0.13 }, ...rest.parts.slice(1)] }), "a bouncing wheel stays behind the tapered front");
   assert.ok(!t.upper({ ...rest, x: 0.5 }), "a shaken basket needs a full print");
   assert.ok(!t.upper({ ...rest, parts: [{ x: 10, y: 30, a: 0 }, null, null, null] }), "a part tossed left into the margin needs a full print");
   assert.ok(!t.upper({ ...rest, parts: [null, { x: 81, y: 50, a: -0.39 }, null, null] }), "a tilted saddle post past the tapered front needs a full print");
+  t.scroll();
+  assert.ok(!t.awake, "scrolling does not wake a settled basket when no part threshold is crossed");
 }
 
 // ---- the hand ----
