@@ -15,8 +15,8 @@ export const speedOf = (trail, now) => {
 
 /** Puts `toy` in the hands of who reads. `el` holds the drawing and `at` turns an event
  *  into a point of it. `still` says that nothing may move. `wake` is called when the toy
- *  may have changed, and `played` once for each time somebody really plays. */
-export function hand(el, toy, { at, still, wake, played }) {
+ *  may have changed. */
+export function hand(el, toy, { at, still, wake }) {
   let held = null, met = false;
   const wear = (name) => {
     for (const c of ["can-grab", "is-held"]) el.classList[c === name ? "add" : "remove"](c);
@@ -61,7 +61,6 @@ export function hand(el, toy, { at, still, wake, played }) {
       if (!mouse && dy >= dx) return; // a finger that goes up or down is scrolling
       held.dragging = true;
       toy.grab(held.part, p);
-      played();
     }
     held.trail.push({ ...p, at: e.timeStamp });
     if (held.trail.length > 12) held.trail.shift();
@@ -75,7 +74,6 @@ export function hand(el, toy, { at, still, wake, played }) {
     // A press that ended elsewhere was no click.
     if (!dragging && Math.hypot(e.clientX - x, e.clientY - y) < 2 * SLACK.touch) {
       toy.push(part, from);
-      played();
       wake();
     }
     hover(e);

@@ -23,7 +23,6 @@ dependencies.**
 | `js/print.js` | turns a drawing into dots on a canvas |
 | `js/sheet.js`, `js/morph.js` | the sheet that rearranges: its canvas, and the movement of its dots |
 | `js/forest.js`, `js/wood.js` | the forest: its sliding depths, when the lynx shows itself, and the drawings. `landing.js` loads them once the reader is a window away |
-| `js/stroll.js` | the surprise: the lynx walks along the lower edge of the window, once. `landing.js` loads it when all three pictures in the bands have been played with |
 | `css/share-card.png`, `css/touch-icon.png` | link preview (1200x630) and home-screen icon |
 | `css/portrait-{light,dark}.svg` | the dotted portrait for blue ink on light paper and for pale ink on blue, used as CSS masks; rebuilt from `portrait.png` by `build-portrait.py` |
 | `css/crossing.css` | the dots between this page and `/tech`, which links the same file: publish here before `/tech` relies on a change; edges printed by `build-crossing.mjs` |
@@ -80,16 +79,11 @@ and the explicit publish step.
 - A new spring in `js/toys.js` or `js/basket.js` must come to rest and stay stable when shaken: the test
   does it, and pushes the bicycle again and again on its way: a ride must always have its place
   ahead of it. Grapes that lock past each other are freed by the net letting go after 4s.
-- A band fires `played` (bubbles, `detail` is the picture's name) once for each grab
-  or push by a visitor, not for scrolling or the first stir.
-- To see the lynx walk by without playing, run this in the console of the landing page:
-  `for (const d of ["basket", "farmcore", "importer"]) document.dispatchEvent(new CustomEvent("played", { detail: d }))`.
-- In `js/stroll.js` the dots stay on a grid fixed to the window and each paw keeps the place where
-  it was put down, so paws cannot slide. Its canvas moves in steps of whole dots: moving it by
-  anything else makes the dots swim. Pens and face come from `js/wood.js`; change the face there and look at both.
 - The canvases of the grapes and the basket are wider than their boxes, towards the middle of the
   band, so things can swing or fly out: a toy's `room`, at most `WIDEST` in `js/print.js`.
   `js/landing.js` sets which side from where the picture stands, so CSS may move it.
+- A lynx that walked across the window once all three pictures had been played with was taken out on
+  Lucas's wish (January 2027). Do not bring it back.
 - Archived on the branch `archive/landing-pictures`: a night train and a newspaper to play with, the house
   whose door and lights switch (`js/toys.js` there), and three other line-ups (`proto.html`).
 - `home.js` fires `recolour` on `document` when the theme changes; `landing.js`
@@ -110,7 +104,7 @@ and the explicit publish step.
   second. `makeScreen` in `js/print.js`, used by the bands and the forest, changes only the
   pixels of the dots whose size changed: row spans erase via `TypedArray.fill`, solid interiors
   write without branching, growing dots above radius 2 px skip erasing/neighbours, and dirty
-  bands upload tight row ranges. `press` is for the small sheet and the walking lynx.
+  bands upload tight row ranges. `press` is for the small sheet.
 - Bands print only what can change and be seen: `js/landing.js` precomputes sheet sample
   offsets per dot, clips partially visible bands vertically (with 32 px lookahead), does not
   wake off-screen bands on scroll, and clips the standing basket to the upper box (`y < 58`)

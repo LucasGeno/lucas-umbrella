@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync("index.html", "utf8");
-let tone = 200, clock = 1000, frames = [], timers = [], patch = 255, strolls = 0, crosses;
-const on = {}, seen = [], plays = [], reduced = { matches: false, addEventListener() {} };
+let tone = 200, clock = 1000, frames = [], timers = [], patch = 255, crosses;
+const on = {}, seen = [], reduced = { matches: false, addEventListener() {} };
 const listen = (at) => (type, f) => ((at[type] ??= []).push(f));
 const fire = (type, event = {}) => { for (const f of on[type] ?? []) f(event); };
 
@@ -39,7 +39,7 @@ const node = (extra = {}) => {
   };
 };
 const bands = [...html.matchAll(/<section class="band( flip)?[^"]*"[^>]*>\s*<div class="art" data-picture="([^"]+)"/g)].map(([, flip, name], i) => {
-  const band = node({ top: 300 + i * 500, dispatchEvent: (e) => plays.push(e.detail) });
+  const band = node({ top: 300 + i * 500 });
   return node({ clientWidth: 400, dataset: { picture: name }, closest: (s) => (s === ".band" ? band : flip ? band : null) });
 });
 const items = [...html.matchAll(/<li data-picture="([^"]+)"/g)].map(([, name], i) => node({ dataset: { picture: name }, top: 2000 + i * 200, height: 200 }));
@@ -59,7 +59,7 @@ Object.assign(globalThis, {
   setTimeout: (f) => timers.push(f), clearTimeout: () => { timers = []; },
   addEventListener: listen(on),
   document: {
-    documentElement: root, body: node(), addEventListener: listen(on), createElement: (tag) => { if (tag === "div") strolls++; assert.equal(tag, "canvas"); return makeCanvas(); },
+    documentElement: root, body: node(), addEventListener: listen(on), createElement: (tag) => { assert.equal(tag, "canvas"); return makeCanvas(); },
     querySelectorAll: (s) => lists[s] ?? [],
     querySelector: (s) => (html.includes(`class="${s.slice(1)}"`) ? { ".sheet": sheet, ".forest": woods }[s] ?? null : null),
   },
@@ -89,7 +89,7 @@ for (scrollY = 0; scrollY < 1500; scrollY += 30) { fire("scroll"); play(32); }
 play(200);
 assert.ok(allNew(before, canvases.slice(0, 3)), "scrolling moves the bands");
 
-// A picture can be played with. The page hears of it once, and once all is at rest
+// A picture can be played with. Once all is at rest
 // nothing is printed any more.
 const grapes = bands.findIndex((b) => b.dataset.picture === "farmcore"), basket = bands.findIndex((b) => b.dataset.picture === "basket");
 const bike = bands.findIndex((b) => b.dataset.picture === "importer");
@@ -104,7 +104,6 @@ assert.ok(allNew(before, [canvases[grapes]]), "a pulled bunch is printed");
 touch(basket, "pointerdown", 50, 62); touch(basket, "pointerup", 50, 62); play(400);
 assert.ok(allNew(before, [canvases[basket]]), "and a basket that was knocked");
 touch(basket, "pointerdown", 2, 5); touch(basket, "pointerup", 2, 5);
-assert.deepEqual(plays, ["farmcore", "basket"], "the page hears what is played with, and beside the drawing nothing is");
 play(12000);
 before = printed();
 play(1000);
@@ -157,7 +156,6 @@ assert.ok(!dented(bike), "and a passing bicycle takes none");
 play(12000);
 mouse(bike, "pointermove", 50, 34); play(1500);
 assert.ok(dented(bike), "until it stands again");
-plays.length = 0;
 
 // Scrolling chooses by the reading line, whatever lies under a mouse that is still.
 const chosen = () => items.map((i) => i.classList.contains("is-on")).indexOf(true);
@@ -183,19 +181,5 @@ far[0]([{ isIntersecting: true }]);
 await settled();
 assert.equal(far.length, 0, "near the window it is loaded, once");
 assert.ok(woods.classList.contains("no-pictures"), "a forest that fails leaves no empty field");
-
-// Whoever has played with all three pictures sees the lynx walk by, once, and never
-// while something is held. Here the walk fails at its first step, which nobody notices.
-const like = (detail) => fire("played", { detail });
-like("farmcore"); like("basket"); like("basket"); play(100); await settled();
-assert.equal(strolls, 0, "two pictures are not all");
-fire("pointerdown"); like("importer"); play(100); await settled();
-assert.equal(strolls, 0, "it waits for the hand to let go");
-reduced.matches = true; fire("pointerup"); play(100); await settled();
-assert.equal(strolls, 0, "with reduced motion it stays away");
-reduced.matches = false; like("importer"); play(100); await settled();
-assert.equal(strolls, 1, "and then comes");
-like("farmcore"); like("importer"); fire("pointerup"); play(100); await settled();
-assert.equal(strolls, 1, "once");
 
 console.log("landing ok");
